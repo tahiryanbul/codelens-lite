@@ -218,3 +218,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Secrets and local databases
+.env
+.streamlit/secrets.toml
+*.db
+
+# Virtual environment
+.venv/
