@@ -1,5 +1,6 @@
 # codelens-lite
 A web-based Python code quality analysis tool.
+
 ## Nasıl çalıştırılır
 
 Gereksinim: Python 3.12
