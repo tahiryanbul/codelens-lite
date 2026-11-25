@@ -1,0 +1,121 @@
+"""UC-05/06 Streamlit arayüzü. app.py bu modülden yalnızca render_ai_panel'i çağırır."""
+
+import os
+
+import streamlit as st
+
+from codelens.ai.client import AIRequestError, AIUnavailableError, request_suggestion
+from codelens.ai.compare import build_suggestion, unified_diff, verdict
+from codelens.ai.extract import extract_function_source
+from codelens.ai.masking import mask_secrets
+from codelens.models import FunctionMetric, SourceFile, Suggestion
+
+LOW_CC_WARNING = 5  # UC-05 1a
+_STATE_KEY = "ai_suggestion"
+
+
+def _api_key() -> str | None:
+    """Önce Streamlit secrets, sonra ortam değişkeni. Anahtar koda yazılmaz."""
+    try:
+        key = st.secrets.get("ANTHROPIC_API_KEY")
+    except (FileNotFoundError, KeyError):  # secrets.toml yoksa Streamlit hata fırlatır
+        key = None
+    return key or os.environ.get("ANTHROPIC_API_KEY") or None
+
+
+def render_ai_panel(sources: list[SourceFile], functions: list[FunctionMetric]) -> None:
+    st.subheader("AI sadeleştirme önerisi")
+    if not functions:
+        st.info("Öneri almak için önce analizi çalıştırın.")
+        return
+
+    metric = _select_function(functions)
+    if metric.complexity < LOW_CC_WARNING:
+        st.warning(
+            f"Bu fonksiyonun CC değeri {metric.complexity}. "
+            "Sadeleştirme gerekli olmayabilir, yine de devam edebilirsiniz."
+        )
+
+    api_key = _api_key()
+    if api_key is None:
+        st.info("AI önerisi devre dışı: API anahtarı tanımlı değil.")
+    if st.button("Öneri al", disabled=api_key is None):
+        _run_request(sources, metric, api_key)
+
+    suggestion = st.session_state.get(_STATE_KEY)
+    if suggestion is not None and suggestion.function_key == metric.key:
+        _render_suggestion(suggestion)
+
+
+def _select_function(functions: list[FunctionMetric]) -> FunctionMetric:
+    ordered = sorted(functions, key=lambda m: m.complexity, reverse=True)
+    return st.selectbox(
+        "Fonksiyon seçin",
+        ordered,
+        format_func=lambda m: f"{m.name}  (CC={m.complexity}, {m.file_path})",
+    )
+
+
+def _run_request(
+    sources: list[SourceFile], metric: FunctionMetric, api_key: str | None
+) -> None:
+    source = next((s for s in sources if s.path == metric.file_path), None)
+    if source is None:
+        st.error("Fonksiyonun bulunduğu dosya bulunamadı.")
+        return
+
+    masked, count = mask_secrets(extract_function_source(source, metric))
+    if count:
+        st.info(f"{count} gizli bilgi maskelendi ve AI'a gönderilmedi.")
+
+    try:
+        with st.spinner("Öneri alınıyor..."):
+            code, explanation = request_suggestion(masked, api_key)
+    except (AIRequestError, AIUnavailableError) as exc:
+        st.error(f"{exc} Tekrar denemek için 'Öneri al' düğmesine basın.")
+        return
+
+    st.session_state[_STATE_KEY] = build_suggestion(
+        metric, masked, code, explanation, count
+    )
+
+
+def _render_suggestion(s: Suggestion) -> None:
+    st.caption(
+        "Bu öneri koda otomatik uygulanmaz. Davranışın korunduğunu kendiniz değerlendirin. "
+        "***MASKED*** yazan değerleri kendi kodunuzdaki gerçek değerlerle değiştirmeniz gerekir."
+    )
+    if s.explanation:
+        st.write(s.explanation)
+
+    _render_cc(s)
+
+    left, right = st.columns(2)
+    with left:
+        st.markdown("**Orijinal**")
+        st.code(s.original_code, language="python")
+    with right:
+        st.markdown("**Öneri**")
+        st.code(s.suggested_code, language="python")  # st.code'un kopyalama düğmesi var
+
+    with st.expander("Farkları göster"):
+        st.code(unified_diff(s.original_code, s.suggested_code), language="diff")
+
+
+def _render_cc(s: Suggestion) -> None:
+    result = verdict(s)
+    if result == "invalid":
+        st.error(
+            "Öneri geçerli bir Python kodu değil; karmaşıklık karşılaştırması yapılmadı."
+        )
+        return
+    col1, col2 = st.columns(2)
+    col1.metric("Orijinal CC", s.original_cc)
+    col2.metric(
+        "Öneri CC",
+        s.suggested_cc,
+        delta=s.suggested_cc - s.original_cc,
+        delta_color="inverse",
+    )
+    if result == "not_reduced":
+        st.warning("Öneri karmaşıklığı azaltmadı.")

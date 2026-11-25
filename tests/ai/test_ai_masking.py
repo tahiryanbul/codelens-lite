@@ -1,0 +1,60 @@
+"""UC-05 adım 3 ve 3a: gizli bilgi maskeleme."""
+
+import pytest
+
+from codelens.ai.masking import MASK, mask_secrets
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        'password = "hunter2"',
+        "API_KEY = 'abc123def'",
+        'db_token: str = "t0ken-value"',
+        'client = Client(secret="xyz")',
+        'key = "sk-ant-' + "a" * 30 + '"',
+        'aws = "AKIA' + "B" * 16 + '"',
+        'gh = "ghp_' + "c" * 36 + '"',
+        'send_to("ali.veli@example.com")',
+    ],
+)
+def test_secret_is_masked(code):
+    masked, count = mask_secrets(code)
+    assert MASK in masked
+    assert count == 1
+
+
+def test_secret_value_does_not_remain():
+    masked, _ = mask_secrets('password = "hunter2"')
+    assert "hunter2" not in masked
+
+
+def test_variable_name_is_kept():
+    masked, _ = mask_secrets('API_KEY = "abc123def"')
+    assert masked.startswith("API_KEY")
+
+
+def test_key_in_sensitive_variable_counted_once():
+    code = 'api_key = "sk-' + "x" * 30 + '"'
+    _, count = mask_secrets(code)
+    assert count == 1
+
+
+def test_private_key_block():
+    code = '"""-----BEGIN RSA PRIVATE KEY-----\nMIIE\n-----END RSA PRIVATE KEY-----"""'
+    masked, count = mask_secrets(code)
+    assert "MIIE" not in masked
+    assert count == 1
+
+
+def test_clean_code_unchanged():
+    code = "def add(a, b):\n    return a + b\n"
+    masked, count = mask_secrets(code)
+    assert masked == code
+    assert count == 0
+
+
+def test_multiple_secrets_counted():
+    code = 'password = "a1"\ntoken = "b2"\nmail = "x@y.com"\n'
+    _, count = mask_secrets(code)
+    assert count == 3
