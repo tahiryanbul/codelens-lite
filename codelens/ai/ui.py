@@ -16,12 +16,12 @@ _STATE_KEY = "ai_suggestion"
 
 def _api_key() -> str | None:
     """Önce Streamlit secrets, sonra ortam değişkeni. Anahtar koda yazılmaz."""
-    try:
+    key = None
+    # secrets.toml yokken st.secrets'a doğrudan erişmek ekrana uyarı basar;
+    # önce dosyanın varlığı sessizce kontrol edilir.
+    if st.secrets.load_if_toml_exists():
         key = st.secrets.get("ANTHROPIC_API_KEY")
-    except (FileNotFoundError, KeyError):  # secrets.toml yoksa Streamlit hata fırlatır
-        key = None
     return key or os.environ.get("ANTHROPIC_API_KEY") or None
-
 
 def render_ai_panel(sources: list[SourceFile], functions: list[FunctionMetric]) -> None:
     st.subheader("AI sadeleştirme önerisi")
