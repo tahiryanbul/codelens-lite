@@ -13,7 +13,7 @@ from radon.complexity import cc_visit
 
 from codelens.models import FunctionMetric, Suggestion
 
-Verdict = Literal["invalid", "reduced", "not_reduced"]
+Verdict = Literal["invalid", "missing_function", "reduced", "not_reduced"]
 
 
 def compute_cc(code: str) -> int | None:
@@ -55,9 +55,32 @@ def build_suggestion(
     )
 
 
+def function_name(function_key: str) -> str:
+    """'pkg/a.py::Sinif.metot' -> 'metot'. Çıkarılan kodda yalnızca metot adı bulunur."""
+    return function_key.split("::")[-1].split(".")[-1]
+
+
+def defines_function(code: str, name: str) -> bool:
+    """Kodda verilen adla tanımlanmış bir fonksiyon var mı? (Kod çalıştırılmaz.)"""
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return False
+    return any(
+        isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef) and node.name == name
+        for node in ast.walk(tree)
+    )
+
+
 def verdict(suggestion: Suggestion) -> Verdict:
     if suggestion.suggested_cc is None:
         return "invalid"
+    # İnceleme sırasında bulundu: fonksiyonu hiç içermeyen bir öneri CC=1 ölçülüp
+    # "azaldı" sayılıyordu. Önce seçilen fonksiyonun öneride var olduğu doğrulanır.
+    if not defines_function(
+        suggestion.suggested_code, function_name(suggestion.function_key)
+    ):
+        return "missing_function"
     if suggestion.suggested_cc < suggestion.original_cc:
         return "reduced"
     return "not_reduced"

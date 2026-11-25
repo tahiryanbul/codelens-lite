@@ -58,3 +58,18 @@ def test_multiple_secrets_counted():
     code = 'password = "a1"\ntoken = "b2"\nmail = "x@y.com"\n'
     _, count = mask_secrets(code)
     assert count == 3
+
+
+def test_bearer_token_masked():
+    # İnceleme sırasında bulundu: değişken adı hassas olmadığı için kaçıyordu.
+    code = 'headers = {"Authorization": "Bearer eyJhbGciOiJIUzI1NiJ9.abc"}'
+    masked, count = mask_secrets(code)
+    assert "eyJhbGci" not in masked
+    assert "Bearer " + MASK in masked
+    assert count == 1
+
+
+@pytest.mark.xfail(strict=True, reason="Bilinen sınırlama: tırnaksız değer")
+def test_unquoted_secret_in_comment():
+    _, count = mask_secrets("# token: abc123xyz")
+    assert count == 1

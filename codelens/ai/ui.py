@@ -23,6 +23,7 @@ def _api_key() -> str | None:
         key = st.secrets.get("ANTHROPIC_API_KEY")
     return key or os.environ.get("ANTHROPIC_API_KEY") or None
 
+
 def render_ai_panel(sources: list[SourceFile], functions: list[FunctionMetric]) -> None:
     st.subheader("AI sadeleştirme önerisi")
     if not functions:
@@ -107,6 +108,11 @@ def _render_cc(s: Suggestion) -> None:
     if result == "invalid":
         st.error(
             "Öneri geçerli bir Python kodu değil; karmaşıklık karşılaştırması yapılmadı."
+        )
+        return
+    if result == "missing_function":
+        st.error(
+            "Öneri, seçilen fonksiyonu içermiyor; karmaşıklık karşılaştırması yapılmadı."
         )
         return
     col1, col2 = st.columns(2)

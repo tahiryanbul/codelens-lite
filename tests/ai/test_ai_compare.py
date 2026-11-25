@@ -1,6 +1,13 @@
 """UC-06: önerinin doğrulanması ve CC karşılaştırması."""
 
-from codelens.ai.compare import build_suggestion, compute_cc, unified_diff, verdict
+from codelens.ai.compare import (
+    build_suggestion,
+    compute_cc,
+    defines_function,
+    function_name,
+    unified_diff,
+    verdict,
+)
 from codelens.models import FunctionMetric
 
 COMPLEX = """def grade(x):
@@ -65,3 +72,26 @@ def test_unified_diff_shows_changes():
     diff = unified_diff(COMPLEX, SIMPLE)
     assert "-    elif x > 80:" in diff
     assert "+    for limit" in diff
+
+
+def test_suggestion_without_function_is_rejected():
+    # İnceleme sırasında bulundu: "pass" CC=1 ölçülüp "azaldı" sayılıyordu.
+    s = build_suggestion(METRIC, COMPLEX, "pass", "", 0)
+    assert s.suggested_cc == 1
+    assert verdict(s) == "missing_function"
+
+
+def test_renamed_function_is_rejected():
+    s = build_suggestion(METRIC, COMPLEX, "def other(x):\n    return 1", "", 0)
+    assert verdict(s) == "missing_function"
+
+
+def test_method_name_from_key():
+    assert function_name("pkg/a.py::Grader.grade") == "grade"
+    assert function_name("a.py::top") == "top"
+
+
+def test_defines_function():
+    assert defines_function(SIMPLE, "grade")
+    assert not defines_function(SIMPLE, "other")
+    assert not defines_function("def broken(:", "broken")

@@ -28,6 +28,7 @@ _PATTERNS = [
     re.compile(r"\bAKIA[0-9A-Z]{16}\b"),  # AWS erişim anahtarı
     re.compile(r"\bgh[pousr]_[A-Za-z0-9]{30,}\b"),  # GitHub token
     re.compile(r"\bxox[abpr]-[A-Za-z0-9\-]{10,}"),  # Slack token
+    re.compile(r"(?<=\bBearer\s)[A-Za-z0-9\-._~+/]{8,}=*"),  # HTTP Bearer token
     re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}"),  # e-posta
 ]
 
