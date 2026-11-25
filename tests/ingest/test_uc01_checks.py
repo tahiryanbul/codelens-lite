@@ -79,13 +79,15 @@ def test_valid_code_has_no_error():
 def test_syntax_error_reports_line_number():
     result = _check_syntax("x = 1\ny = 2\ndef f(:\n")
     assert result is not None
-    assert result.startswith("Satır 3")
+    message, line = result
+    assert message
+    assert line == 3
 
 
 def test_null_byte_returns_error():
     result = _check_syntax("x = 1\x00")
     assert result is not None
-    assert "null" in result
+    assert "null" in result[0]
 
 
 def test_deeply_nested_code_does_not_crash():

@@ -9,7 +9,6 @@ import ast
 import io
 import zipfile
 from pathlib import PurePath, PurePosixPath
-from typing import TYPE_CHECKING
 
 from charset_normalizer import from_bytes
 
@@ -24,19 +23,25 @@ from codelens.ingest.limits import (
     PY_EXTENSION,
     ZIP_EXTENSION,
 )
-
-if TYPE_CHECKING:
-    from codelens.models import SourceFile
+from codelens.models import SourceFile
 
 _CHUNK_SIZE = 64 * 1024
+
+# (mesaj, satır numarası); satır bilinmiyorsa None
+SyntaxProblem = tuple[str, int | None]
 
 
 def load_sources(name: str, data: bytes) -> list[SourceFile]:
     """Yüklenen .py veya .zip dosyasını doğrular, SourceFile listesi döndürür.
 
-    Geçersiz yüklemede IngestError, güvenlik ihlalinde UnsafeArchiveError fırlatır.
+    Tek .py'de her sorun IngestError fırlatır. ZIP'te sözdizimi, kodlama ya da boşluk
+    sorunu olan dosyalar reddedilmez, SourceFile.syntax_error ile işaretlenir.
+    Güvenlik ihlalinde (path traversal, symlink) UnsafeArchiveError fırlatılır.
+    ZIP'te hiç .py yoksa boş liste döner.
     """
-    raise NotImplementedError("Phase 3'te yazılacak")
+    if _check_extension(name) == ZIP_EXTENSION:
+        return _load_zip(data)
+    return _load_single(name, data)
 
 
 # ---------------------------------------------------------------- UC-01
@@ -75,25 +80,48 @@ def _check_not_empty(content: str) -> None:
         raise IngestError("Yüklenen dosya boş.")
 
 
-def _check_syntax(content: str) -> str | None:
+def _check_syntax(content: str) -> SyntaxProblem | None:
     """Kodu çalıştırmadan sözdizimini denetler (AC-01.5, AC-01.6).
 
-    Sorun yoksa None, varsa kullanıcıya gösterilecek kısa mesaj döndürür.
+    Sorun yoksa None, varsa (mesaj, satır numarası) döndürür.
     """
     if "\x00" in content:
-        return "Dosya null byte (\\x00) içeriyor."
+        return "Dosya null byte (\\x00) içeriyor.", None
     try:
         ast.parse(content)
     except SyntaxError as exc:
-        return f"Satır {exc.lineno or '?'}: {exc.msg}"
+        return exc.msg, exc.lineno
     except (RecursionError, MemoryError):
-        return "Kod çok iç içe ya da çok büyük olduğu için ayrıştırılamadı."
+        return "Kod çok iç içe ya da çok büyük olduğu için ayrıştırılamadı.", None
     return None
 
 
+def _describe_problem(problem: SyntaxProblem) -> str:
+    """Kullanıcıya gösterilecek tek cümlelik mesaj."""
+    message, line = problem
+    return f"Satır {line}: {message}" if line else message
+
+
+def _build_source_file(path: str, content: str, problem: SyntaxProblem | None = None) -> SourceFile:
+    message, line = problem if problem else (None, None)
+    return SourceFile(
+        path=path,
+        content=content,
+        line_count=len(content.splitlines()),
+        syntax_error=message,
+        syntax_error_line=line,
+    )
+
+
 def _load_single(name: str, data: bytes) -> list[SourceFile]:
-    """UC-01 akışı."""
-    raise NotImplementedError
+    """UC-01 akışı: tek .py dosyasını doğrular, sorun varsa IngestError fırlatır."""
+    _check_py_size(data)
+    content = _decode(data)
+    _check_not_empty(content)
+    problem = _check_syntax(content)
+    if problem is not None:
+        raise IngestError(_describe_problem(problem))
+    return [_build_source_file(PurePath(name).name, content)]
 
 
 # ---------------------------------------------------------------- UC-02
@@ -195,6 +223,25 @@ def _read_member(zf: zipfile.ZipFile, info: zipfile.ZipInfo, max_bytes: int) -> 
     return b"".join(chunks)
 
 
+def _member_to_source(path: str, raw: bytes) -> SourceFile:
+    """ZIP içindeki bir .py dosyasını denetler; sorun varsa reddetmez, işaretler (6a)."""
+    try:
+        content = _decode(raw)
+        _check_not_empty(content)
+    except IngestError as exc:
+        return _build_source_file(path, "", (str(exc), None))
+    return _build_source_file(path, content, _check_syntax(content))
+
+
 def _load_zip(data: bytes) -> list[SourceFile]:
-    """UC-02 akışı."""
-    raise NotImplementedError
+    """UC-02 akışı: ZIP'i doğrular, .py dosyalarını SourceFile olarak döndürür."""
+    _check_zip_size(data)
+    sources: list[SourceFile] = []
+    total = 0
+    with _open_zip(data) as zf:
+        for info in _validate_entries(zf):
+            budget = min(MAX_PY_BYTES, MAX_TOTAL_UNCOMPRESSED - total)
+            raw = _read_member(zf, info, budget)
+            total += len(raw)
+            sources.append(_member_to_source(info.filename.replace("\\", "/"), raw))
+    return sources
