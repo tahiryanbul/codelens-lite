@@ -1,0 +1,50 @@
+@startuml
+title CodeLens Lite - Güvenli Dosya Yükleme Akışı (UC-01 / UC-02)
+
+actor "Geliştirici" as Dev
+participant "app.py\n(Streamlit UI)" as UI
+participant "ingest.loader\n(load_sources)" as Ingest
+participant "models\n(SourceFile)" as Model
+
+Dev -> UI : .py veya .zip dosyası seçer
+UI -> Ingest : load_sources(name, data)
+
+Ingest -> Ingest : _check_extension(name)
+alt Uzantı .py veya .zip değil
+    Ingest -->> UI : raise IngestError("Yalnızca .py veya .zip yüklenebilir.")
+    UI -->> Dev : Hata mesajı göster
+else Tek .py Dosyası (UC-01)
+    Ingest -> Ingest : _check_py_size(data <= 1 MB)
+    Ingest -> Ingest : _decode(UTF-8 / charset-normalizer)
+    Ingest -> Ingest : _check_not_empty(content)
+    Ingest -> Ingest : _check_syntax(ast.parse, null byte kontrolü)\n[Kod ÇALIŞTIRILMAZ]
+    alt Boyut, kodlama, boşluk veya sözdizimi hatası
+        Ingest -->> UI : raise IngestError("Satır N: ...")
+        UI -->> Dev : Satır numaralı hata göster
+    else Geçerli .py
+        Ingest -> Model : SourceFile(path, content, line_count)
+        Model -->> Ingest : source
+        Ingest -->> UI : [source]
+        UI -->> Dev : Dosya adı, satır sayısı ve "Analiz et" aktif
+    end
+else ZIP Arşivi (UC-02)
+    Ingest -> Ingest : _check_zip_size(data <= 20 MB)
+    Ingest -> Ingest : _open_zip(io.BytesIO -> diske yazılmaz)
+    Ingest -> Ingest : _validate_entries()\n(<= 1000 girdi, "..", mutlak yol,\nsymlink, şifre, <= 100 .py, <= 100 MB)
+    alt Path traversal veya symlink tespit edildi
+        Ingest -->> UI : raise UnsafeArchiveError
+        UI -->> Dev : Güvenlik uyarısı göster (ZIP reddedilir)
+    else Bozuk, şifreli veya limit aşımı
+        Ingest -->> UI : raise IngestError
+        UI -->> Dev : Hata mesajı göster (ZIP reddedilir)
+    else Geçerli ZIP girdileri
+        loop Her .py girdisi için
+            Ingest -> Ingest : _read_member(chunk okuma, gerçek boyut <= 100 MB)
+            Ingest -> Ingest : _member_to_source(_decode, _check_syntax)
+            Ingest -> Model : SourceFile(path, content, line_count,\nsyntax_error, syntax_error_line)
+        end
+        Ingest -->> UI : list[SourceFile] (yoksa boş liste)
+        UI -->> Dev : Geçerli/hatalı dosya listesi veya\n"Python dosyası bulunamadı" uyarısı
+    end
+end
+@enduml
