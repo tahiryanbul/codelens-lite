@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import ast
 import io
+import lzma
 import zipfile
+import zlib
 from pathlib import PurePath, PurePosixPath
 
 from charset_normalizer import from_bytes
@@ -26,6 +28,17 @@ from codelens.ingest.limits import (
 from codelens.models import SourceFile
 
 _CHUNK_SIZE = 64 * 1024
+_IGNORED_DIR = "__MACOSX"  # macOS'in ZIP'e eklediği kaynak çatalı klasörü
+_APPLE_DOUBLE_PREFIX = "._"
+# ZIP üyesi okunurken arşiv ve sıkıştırma kütüphanelerinden gelen hatalar.
+_CORRUPT_MEMBER_ERRORS = (
+    zipfile.BadZipFile,
+    zlib.error,
+    OSError,  # BZIP2
+    lzma.LZMAError,
+    EOFError,
+    NotImplementedError,
+)
 
 # (mesaj, satır numarası); satır bilinmiyorsa None
 SyntaxProblem = tuple[str, int | None]
@@ -171,10 +184,13 @@ def _check_not_encrypted(info: zipfile.ZipInfo) -> None:
 
 
 def _is_python_entry(info: zipfile.ZipInfo) -> bool:
+    """Analiz edilecek .py girdisi mi? Dizinleri ve macOS'in __MACOSX/._ dosyalarını atlar."""
     if info.is_dir():
         return False
-    name = info.filename.replace("\\", "/")
-    return PurePosixPath(name).suffix.lower() == PY_EXTENSION
+    path = PurePosixPath(info.filename.replace("\\", "/"))
+    if _IGNORED_DIR in path.parts or path.name.startswith(_APPLE_DOUBLE_PREFIX):
+        return False
+    return path.suffix.lower() == PY_EXTENSION
 
 
 def _check_declared_limits(py_infos: list[zipfile.ZipInfo]) -> None:
@@ -214,12 +230,16 @@ def _read_member(zf: zipfile.ZipFile, info: zipfile.ZipInfo, max_bytes: int) -> 
     """Dosyayı parça parça okur; gerçek boyut max_bytes'ı aşarsa durur (AC-02.6)."""
     chunks: list[bytes] = []
     total = 0
-    with zf.open(info) as member:
-        while chunk := member.read(_CHUNK_SIZE):
-            total += len(chunk)
-            if total > max_bytes:
-                raise IngestError("ZIP içeriği beklenen boyut sınırını aştı; dosya reddedildi.")
-            chunks.append(chunk)
+    try:
+        with zf.open(info) as member:
+            while chunk := member.read(_CHUNK_SIZE):
+                total += len(chunk)
+                if total > max_bytes:
+                    msg = "ZIP içeriği beklenen boyut sınırını aştı; dosya reddedildi."
+                    raise IngestError(msg)
+                chunks.append(chunk)
+    except _CORRUPT_MEMBER_ERRORS as exc:
+        raise IngestError("ZIP içindeki bir dosya bozuk olduğu için ZIP reddedildi.") from exc
     return b"".join(chunks)
 
 
