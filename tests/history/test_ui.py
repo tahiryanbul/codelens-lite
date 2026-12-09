@@ -291,3 +291,4 @@ def test_history_missing_record(test_db, monkeypatch):
 
     assert not app.exception
     assert len(app.metric) == 0
+    assert any(item.value == "Selected analysis could not be loaded." for item in app.warning)

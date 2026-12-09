@@ -100,6 +100,8 @@ def render_history() -> None:
 
         if result is not None:
             render_saved_report(result)
+        else:
+            st.warning("Selected analysis could not be loaded.")
 
     except (sqlite3.Error, OSError):
         st.error("Unable to load analysis history.")
