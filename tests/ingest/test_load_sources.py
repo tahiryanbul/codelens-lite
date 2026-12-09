@@ -49,7 +49,7 @@ def test_single_empty_file_is_rejected(data):
 
 
 def test_single_file_with_syntax_error_reports_line():
-    with pytest.raises(IngestError, match="Satır 3"):
+    with pytest.raises(IngestError, match="Satır 3: Python sözdizimi hatası:"):
         load_sources("a.py", b"x = 1\ny = 2\ndef f(:\n")
 
 
@@ -83,6 +83,7 @@ def test_zip_marks_syntax_error_and_keeps_valid_files():
     assert c.is_valid
     assert not bozuk.is_valid
     assert bozuk.syntax_error_line == 1
+    assert bozuk.syntax_error.startswith("Python sözdizimi hatası:")
 
 
 def test_zip_marks_empty_and_null_byte_files():
