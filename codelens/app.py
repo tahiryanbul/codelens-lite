@@ -7,7 +7,7 @@ import streamlit as st
 from codelens.analysis import fingerprint, run_analysis
 from codelens.ingest import load_sources
 from codelens.ingest.errors import IngestError, UnsafeArchiveError
-from codelens.models import SourceFile
+from codelens.models import AnalysisResult, SourceFile
 from codelens.report.view import render_report
 
 
@@ -91,15 +91,26 @@ def render_upload_section() -> None:
     render_analysis_section(uploaded.name, sources)
 
 
+def _is_reusable(result: AnalysisResult | None, project_name: str, current: str) -> bool:
+    """Önceki analiz yalnızca aynı içerik VE aynı proje adı için yeniden kullanılır.
+
+    Aynı içerik farklı adla yüklenirse (first.zip -> second.zip) eski sonuç eski
+    proje adını taşır; K4 bunu kaydederse geçmişte yanlış ad görünür.
+    """
+    return (
+        result is not None and result.fingerprint == current and result.project_name == project_name
+    )
+
+
 def render_analysis_section(project_name: str, sources: list[SourceFile]) -> None:
     """UC-03 / UC-04: Analizi çalıştırır ve raporu gösterir.
 
-    Sonuç session_state'te parmak iziyle tutulur; farklı bir dosya yüklenince eski
-    rapor gösterilmez. AI önerileri (K3) ve geçmiş (K4) bu sonucu kullanacak.
+    Sonuç session_state'te parmak izi ve proje adıyla tutulur; farklı bir dosya ya da
+    aynı içerik farklı adla yüklenince eski rapor gösterilmez. AI önerileri (K3) ve
+    geçmiş (K4) bu sonucu kullanacak.
     """
-    current = fingerprint(sources)
     result = st.session_state.get("analysis")
-    if result is not None and result.fingerprint != current:
+    if not _is_reusable(result, project_name, fingerprint(sources)):
         st.session_state.pop("analysis", None)
         result = None
 
