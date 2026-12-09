@@ -220,3 +220,11 @@ def test_fast_sender_within_budget(monkeypatch):
 
     code, _ = request_suggestion("def f(): ...", "test-key", send=quick_sender)
     assert code.startswith("def f")
+
+
+def test_sdk_api_error_becomes_request_error(monkeypatch):
+    # White-box: _send_anthropic'in genel APIError dalı önceden test edilmiyordu
+    fake = _FakeSDK(error=_FakeSDK.APIError())
+    monkeypatch.setitem(__import__("sys").modules, "anthropic", fake)
+    with pytest.raises(AIRequestError, match="başarısız"):
+        client._send_anthropic("s", "u", "k")

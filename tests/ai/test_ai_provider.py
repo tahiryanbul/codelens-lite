@@ -138,3 +138,60 @@ def test_send_missing_content(monkeypatch):
     monkeypatch.setattr(ollama.urllib.request, "urlopen", _fake_urlopen({"done": True}))
     with pytest.raises(AIRequestError, match="içerik yok"):
         send_ollama("s", "u", "http://localhost:11434", model="m")
+
+
+# --- Phase 4 white-box: McCabe basis path testleri (docs/phase4/K3-whitebox-mccabe.md) ---
+
+
+def test_custom_ollama_url_is_used():
+    # resolve_provider P7: OLLAMA_URL dalı (10 -> 12) önceden hiç çalışmıyordu
+    seen = {}
+
+    def status(url, model):  # None döndürür: Ollama hazır
+        seen["url"] = url
+
+    provider, _ = resolve_provider(
+        settings(OLLAMA_URL="http://192.168.1.5:11434"), status
+    )
+    assert provider.credential == "http://192.168.1.5:11434"
+    assert seen["url"] == "http://192.168.1.5:11434"
+
+
+def test_forced_anthropic_with_key():
+    # resolve_provider P8
+    provider, _ = resolve_provider(
+        settings(AI_PROVIDER="anthropic", ANTHROPIC_API_KEY="k"), ready
+    )
+    assert provider.name == "Anthropic"
+
+
+def test_forced_ollama_not_running():
+    # resolve_provider P9: anahtar olmasa bile Anthropic'e düşülmez
+    provider, reason = resolve_provider(settings(AI_PROVIDER="ollama"), not_running)
+    assert provider is None and "Ollama" in reason
+
+
+class _RawResp(io.BytesIO):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+def test_send_invalid_json(monkeypatch):
+    # send_ollama P5: ValueError dalı (2 -> 7) önceden hiç çalışmıyordu
+    monkeypatch.setattr(
+        ollama.urllib.request,
+        "urlopen",
+        lambda req, timeout: _RawResp(b"<html>hata</html>"),
+    )
+    with pytest.raises(AIRequestError, match="okunamadı"):
+        send_ollama("s", "u", "http://localhost:11434", model="m")
+
+
+def test_send_non_dict_response(monkeypatch):
+    # send_ollama P6: yanıt sözlük değil (8 -> 10) dalı önceden hiç çalışmıyordu
+    monkeypatch.setattr(ollama.urllib.request, "urlopen", _fake_urlopen(["liste"]))
+    with pytest.raises(AIRequestError, match="içerik yok"):
+        send_ollama("s", "u", "http://localhost:11434", model="m")
