@@ -16,20 +16,31 @@ from codelens.ai.client import (
 from codelens.ai.compare import build_suggestion, unified_diff, verdict
 from codelens.ai.extract import extract_function_source
 from codelens.ai.masking import mask_secrets
+from codelens.ai.ollama import ollama_status
+from codelens.ai.provider import Provider, resolve_provider
 from codelens.models import FunctionMetric, SourceFile, Suggestion
 
 LOW_CC_WARNING = 5  # UC-05 1a
 _STATE_KEY = "ai_suggestion"
 
 
-def _api_key() -> str | None:
+def _setting(name: str) -> str | None:
     """Önce Streamlit secrets, sonra ortam değişkeni. Anahtar koda yazılmaz."""
-    key = None
+    value = None
     # secrets.toml yokken st.secrets'a doğrudan erişmek ekrana uyarı basar;
     # önce dosyanın varlığı sessizce kontrol edilir.
     if st.secrets.load_if_toml_exists():
-        key = st.secrets.get("ANTHROPIC_API_KEY")
-    return key or os.environ.get("ANTHROPIC_API_KEY") or None
+        value = st.secrets.get(name)
+    return value or os.environ.get(name) or None
+
+
+@st.cache_data(ttl=30, show_spinner=False)
+def _cached_ollama_status(url: str, model: str) -> str | None:
+    return ollama_status(url, model)
+
+
+def _provider() -> tuple[Provider | None, str]:
+    return resolve_provider(_setting, _cached_ollama_status)
 
 
 def render_ai_panel(sources: list[SourceFile], functions: list[FunctionMetric]) -> None:
@@ -45,18 +56,10 @@ def render_ai_panel(sources: list[SourceFile], functions: list[FunctionMetric]) 
             "Sadeleştirme gerekli olmayabilir, yine de devam edebilirsiniz."
         )
 
-    too_long = is_too_long(metric.endline - metric.lineno + 1)
-    if too_long:
-        st.warning(
-            f"Bu fonksiyon {MAX_FUNCTION_LINES} satırdan uzun. AI önerisi alınamaz; "
-            "önce fonksiyonu daha küçük parçalara bölmeyi deneyin."
-        )
-
-    api_key = _api_key()
-    if api_key is None:
-        st.info("AI önerisi devre dışı: API anahtarı tanımlı değil.")
-    if st.button("Öneri al", disabled=api_key is None or too_long):
-        _run_request(sources, metric, api_key)
+    length_ok = _check_length(metric)
+    provider = _show_provider()
+    if st.button("Öneri al", disabled=provider is None or not length_ok):
+        _run_request(sources, metric, provider)
 
     entry = st.session_state.get(_STATE_KEY)
     source = _find_source(sources, metric)
@@ -66,6 +69,25 @@ def render_ai_panel(sources: list[SourceFile], functions: list[FunctionMetric]) 
         # Farklı fonksiyon seçildi veya dosyanın yeni bir sürümü yüklendi:
         # eski öneri ekranda kalmasın.
         st.session_state.pop(_STATE_KEY, None)
+
+
+def _check_length(metric: FunctionMetric) -> bool:
+    if not is_too_long(metric.endline - metric.lineno + 1):
+        return True
+    st.warning(
+        f"Bu fonksiyon {MAX_FUNCTION_LINES} satırdan uzun. AI önerisi alınamaz; "
+        "önce fonksiyonu daha küçük parçalara bölmeyi deneyin."
+    )
+    return False
+
+
+def _show_provider() -> Provider | None:
+    provider, reason = _provider()
+    if provider is None:
+        st.info(f"AI önerisi devre dışı: {reason}")
+    else:
+        st.caption(f"AI sağlayıcısı: {provider.name}")
+    return provider
 
 
 def fingerprint(content: str) -> str:
@@ -100,7 +122,7 @@ def _select_function(functions: list[FunctionMetric]) -> FunctionMetric:
 
 
 def _run_request(
-    sources: list[SourceFile], metric: FunctionMetric, api_key: str | None
+    sources: list[SourceFile], metric: FunctionMetric, provider: Provider
 ) -> None:
     source = _find_source(sources, metric)
     if source is None:
@@ -113,7 +135,9 @@ def _run_request(
 
     try:
         with st.spinner("Öneri alınıyor..."):
-            code, explanation = request_suggestion(masked, api_key)
+            code, explanation = request_suggestion(
+                masked, provider.credential, send=provider.send
+            )
     except AIInputTooLongError as exc:
         st.warning(str(exc))
         return

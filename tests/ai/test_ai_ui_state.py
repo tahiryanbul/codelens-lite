@@ -43,7 +43,9 @@ def test_long_function_disables_button():
         from codelens.models import FunctionMetric, SourceFile
 
         body = "def f():\n" + "    x = 1\n" * 499 + "    return x\n"
-        ui._api_key = lambda: "k"
+        from codelens.ai.provider import Provider
+
+        ui._provider = lambda: (Provider("Test", "k", lambda *a: ""), "")
         ui.render_ai_panel(
             [SourceFile("a.py", body, 501)],
             [FunctionMetric("a.py", "f", 1, 501, 1, "A")],
