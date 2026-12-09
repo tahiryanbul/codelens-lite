@@ -1,90 +1,30 @@
 # K1 – Hata Kayıtları (Phase 4)
 
-Her hata GitHub'da `bug` etiketli bir Issue olarak açılır. Bu dosya Issue metinlerinin ve özet tablonun kaynağıdır.
+Her hata GitHub'da `bug` etiketli ayrı bir Issue olarak açılır (başlıklar ekibin düzenine uygun olarak İngilizce, `[BUG][UC-02] ...`). Ayrıntılı tekrar adımları, beklenen/gerçekleşen davranış ve düzeltme Issue'larda yer alır.
 
 ## Özet tablo
 
-| ID | Başlık | Önem | Bulan | Düzelten | İlgili test | Durum |
-|---|---|---|---|---|---|---|
-| BUG-01 | macOS'te oluşturulan ZIP'lerdeki `__MACOSX/._*.py` dosyaları sorunlu dosya olarak listeleniyor | medium | K1 (kötü niyetli ZIP seti hazırlanırken) | K1 | `test_macos_resource_fork_files_are_ignored` ve 2 test daha | Kapatıldı (düzeltme PR ile) |
-| BUG-02 | Bozuk içerikli ZIP (CRC hatası, bozuk sıkıştırma, sahte başlık) kullanıcıya hata yerine istisna (traceback) olarak yansıyor | high | K1 (white-box inceleme) | K1 | `test_corrupt_member_data_is_rejected_with_friendly_error` ve 2 test daha | Kapatıldı (düzeltme PR ile) |
+| ID | Issue | Başlık | Önem | Bulan | Düzelten | İlgili testler | Durum |
+|---|---|---|---|---|---|---|---|
+| BUG-01 | #23 | macOS ZIP'lerindeki `__MACOSX/._*.py` dosyaları geçersiz dosya olarak listeleniyor | medium | K1 (kötü niyetli ZIP seti hazırlanırken) | K1 | `test_macos_resource_fork_files_are_ignored` ve 2 test daha | Kapatıldı |
+| BUG-02 | #24 | Bozuk ZIP içeriği `zipfile.BadZipFile` olarak yakalanmadan uygulamaya sızıyor (traceback) | high | K1 (white-box inceleme) | K1 | `test_corrupt_member_data_is_rejected_with_friendly_error` ve 2 test daha | Kapatıldı |
+| BUG-03 | #25 | Dosya adı arayüzde markdown olarak yorumlanıyor (ZIP içindeki ada gömülü bağlantı) | low | K1 (STRIDE R6 önleminin kod incelemesi) | K1 | `tests/test_app_helpers.py` (3 test) | Kapatıldı |
 
-Toplam: 2 hata, 2 kapatıldı, 0 açık.
+## Hata özeti (rapor için)
 
----
-
-## BUG-01 Issue metni
-
-**Başlık:** BUG-01: macOS ZIP'lerindeki `__MACOSX/._*.py` dosyaları geçersiz dosya olarak listeleniyor
-
-**Etiketler:** `bug`, `severity:medium`, `UC-02`, `K1`
-
-**Açıklama:**
-
-macOS Finder ile "Sıkıştır" denilerek oluşturulan ZIP arşivleri, her dosya için `__MACOSX/<yol>/._<ad>.py` adlı ikili bir kaynak çatalı (resource fork) dosyası da içerir. Bu dosyalar `.py` uzantılı olduğu için UC-02 akışında Python dosyası sayılıyor.
-
-**Adım adım tekrar:**
-1. macOS'te içinde `a.py` bulunan bir klasörü Finder ile sıkıştır.
-2. ZIP'i CodeLens Lite'a yükle.
-
-**Beklenen:** Yalnızca `a.py` listelenir.
-
-**Gerçekleşen:** `a.py` geçerli, `__MACOSX/._a.py` ise "Dosya null byte (\x00) içeriyor." uyarısıyla sorunlu dosya olarak listelenir. Her dosya için ekranda bir uyarı daha çıkar, kullanıcı yanlış bir hata olduğunu düşünür.
-
-**Önem:** medium (veri kaybı yok, ama macOS kullanıcılarının her ZIP yüklemesinde yanıltıcı uyarı görmesine yol açıyor)
-
-**Bulan:** K1
-
-**Düzelten:** K1
-
-**Düzeltme:** `_is_python_entry` fonksiyonu `__MACOSX` klasöründeki ve adı `._` ile başlayan girdileri atlıyor. Atlanan girdiler yine de yol, symlink ve şifre kontrolünden geçiyor, yani güvenlik kontrolü zayıflamıyor.
-
-**İlgili testler:** `tests/ingest/test_malicious_zips.py`
-- `test_macos_resource_fork_files_are_ignored`
-- `test_apple_double_file_outside_macosx_folder_is_ignored`
-- `test_ignored_macosx_entries_are_still_checked_for_traversal`
-
----
-
-## BUG-02 Issue metni
-
-**Başlık:** BUG-02: Bozuk ZIP içeriği `zipfile.BadZipFile` olarak yakalanmadan uygulamaya sızıyor
-
-**Etiketler:** `bug`, `severity:high`, `UC-02`, `K1`
-
-**Açıklama:**
-
-`_open_zip` yalnızca ZIP'in açılışındaki hataları (`BadZipFile`) yakalıyor. Merkezi dizini sağlam ama içindeki veri bozuk bir ZIP, `_read_member` içinde okunurken `zipfile.BadZipFile: Bad CRC-32` istisnası fırlatıyor. Bu istisna `IngestError` olmadığı için `app.py` tarafından yakalanmıyor ve kullanıcı hata mesajı yerine Streamlit istisna ekranı (traceback) görüyor. AC-02.7 ("Bozuk ya da şifreli ZIP reddedilir") ve AC-01.8 ("Python yığın izi gösterilmez") ihlal ediliyor.
-
-**Adım adım tekrar:**
-1. İçinde `.py` dosyası olan bir ZIP oluştur.
-2. Dosyanın sıkıştırılmış verisindeki bir baytı değiştir (ya da merkezi dizindeki boyut alanını değiştir).
-3. ZIP'i yükle.
-
-**Beklenen:** "ZIP içindeki bir dosya bozuk olduğu için ZIP reddedildi." mesajı.
-
-**Gerçekleşen:** `zipfile.BadZipFile: Bad CRC-32 for file 'a.py'` istisnası; uygulama traceback gösteriyor.
-
-Aynı davranış üç farklı bozulma türünde doğrulandı: bozuk sıkıştırılmış veri, CRC uyuşmazlığı, merkezi dizinde yalan söyleyen boyut.
-
-**Önem:** high (hizmet kullanılabilirliğini bozar; kötü niyetli kişi ZIP ile uygulamayı hata ekranına düşürebilir)
-
-**Bulan:** K1
-
-**Düzelten:** K1
-
-**Düzeltme:** `_read_member` içindeki okuma, `BadZipFile`, `zlib.error`, `EOFError` ve `NotImplementedError` istisnalarını yakalayıp `IngestError`'a çeviriyor.
-
-**İlgili testler:** `tests/ingest/test_malicious_zips.py`
-- `test_corrupt_member_data_is_rejected_with_friendly_error` (3 bozulma türü)
-- `test_header_lying_about_size_is_rejected_not_crashed`
-
----
-
-## Rapor için hata özeti (modül bazında)
-
-| | K1 (ingest/) |
+| | K1 (ingest/ ve yükleme arayüzü) |
 |---|---|
-| Bulunan hata | 2 |
-| Kapatılan | 2 |
+| Bulunan hata | 3 |
+| Kapatılan | 3 |
 | Açık kalan | 0 |
+
+## Kısa açıklamalar
+
+**BUG-01.** macOS Finder'ın oluşturduğu ZIP'ler her dosya için `__MACOSX/<yol>/._<ad>.py` adlı ikili bir kaynak çatalı dosyası içerir. Bu dosyalar `.py` uzantılı olduğu için "null byte içeriyor" uyarısıyla sorunlu dosya olarak listeleniyordu. `_is_python_entry` artık bu girdileri atlıyor. Atlanan girdiler yine yol, symlink ve şifre kontrolünden geçiyor.
+
+**BUG-02.** Merkezi dizini sağlam ama içeriği bozuk bir ZIP, okunurken `zipfile.BadZipFile: Bad CRC-32` istisnası fırlatıyor ve bu istisna `IngestError` olmadığı için kullanıcı hata mesajı yerine traceback görüyordu (AC-02.7 ve AC-01.8 ihlali). `_read_member` artık bu istisnaları yakalayıp `IngestError`'a çeviriyor. Üç bozulma türünde doğrulandı: bozuk sıkıştırılmış veri, CRC uyuşmazlığı, yalan söyleyen boyut alanı.
+
+**BUG-03.** STRIDE R6 için "adlar düz metin gösterilir" önlemi yazılmıştı, ancak `app.py` dosya adlarını ters tırnak içinde `st.write` ile gösteriyordu. ZIP içindeki ``a`[Buraya tıkla](https://...)`.py`` gibi bir ad ters tırnağı kapatıp tıklanabilir bir bağlantı oluşturabiliyordu. Etki düşük (kullanıcı kendi yüklediği ZIP'te görür) ama önlem kağıt üzerinde kalmıştı. Adlar artık `st.text` ile düz metin gösteriliyor ve ters tırnak eklenmiyor.
+
+## Çıkarılan ders
+Üç hatanın ikisi (BUG-02, BUG-03) tasarım aşamasında listelenen risklerin (R8 "bozuk ZIP", R6 "ad enjeksiyonu") **uygulamada eksik kalmış** halleriydi. Risk tablosu önlemi yazmak yetmiyor, önlemin kodda gerçekten var olduğu testle doğrulanmalı. BUG-01 ise tasarımda hiç düşünülmeyen, gerçek dünyadaki bir kullanım biçiminden (macOS ZIP'i) geldi.
