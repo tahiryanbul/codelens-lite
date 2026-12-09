@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import ast
 import io
+import lzma
 import zipfile
 import zlib
 from pathlib import PurePath, PurePosixPath
@@ -29,8 +30,15 @@ from codelens.models import SourceFile
 _CHUNK_SIZE = 64 * 1024
 _IGNORED_DIR = "__MACOSX"  # macOS'in ZIP'e eklediği kaynak çatalı klasörü
 _APPLE_DOUBLE_PREFIX = "._"
-# Merkezi dizin sağlam olsa bile bozuk sıkıştırılmış veri, CRC hatası ya da sahte başlık
-_CORRUPT_MEMBER_ERRORS = (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError)
+# ZIP üyesi okunurken arşiv ve sıkıştırma kütüphanelerinden gelen hatalar.
+_CORRUPT_MEMBER_ERRORS = (
+    zipfile.BadZipFile,
+    zlib.error,
+    OSError,  # BZIP2
+    lzma.LZMAError,
+    EOFError,
+    NotImplementedError,
+)
 
 # (mesaj, satır numarası); satır bilinmiyorsa None
 SyntaxProblem = tuple[str, int | None]

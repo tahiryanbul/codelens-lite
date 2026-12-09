@@ -6,6 +6,7 @@ BUG-01 ve BUG-02 için regresyon testleri de burada (docs/phase4/K1-hata-kayitla
 """
 
 import io
+import lzma
 import struct
 import zipfile
 
@@ -126,6 +127,27 @@ def test_corrupt_member_data_is_rejected_with_friendly_error(method, corrupt):
     corrupt(raw)
     with pytest.raises(IngestError, match="bozuk"):
         load_sources("proje.zip", bytes(raw))
+
+
+@pytest.mark.parametrize(
+    ("method", "read_error"),
+    [
+        pytest.param(zipfile.ZIP_BZIP2, OSError, id="bzip2"),
+        pytest.param(zipfile.ZIP_LZMA, lzma.LZMAError, id="lzma"),
+    ],
+)
+def test_decompression_read_errors_are_reported_as_ingest_errors(method, read_error, monkeypatch):
+    data = build_zip({"a.py": "x = 1\n"}, method)
+    assert [source.path for source in load_sources("proje.zip", data)] == ["a.py"]
+
+    def fail_read(self, size):
+        raise read_error("Simulated decompression failure")
+
+    monkeypatch.setattr(zipfile.ZipExtFile, "read", fail_read)
+    with pytest.raises(IngestError, match="ZIP içindeki bir dosya bozuk") as error:
+        load_sources("proje.zip", data)
+
+    assert isinstance(error.value.__cause__, read_error)
 
 
 # ------------------------------- BUG-01: macOS'in eklediği __MACOSX/._ dosyaları atlanmalı
