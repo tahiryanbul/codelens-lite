@@ -103,7 +103,7 @@ def _check_syntax(content: str) -> SyntaxProblem | None:
     try:
         ast.parse(content)
     except SyntaxError as exc:
-        return exc.msg, exc.lineno
+        return f"Python sözdizimi hatası: {exc.msg}", exc.lineno
     except (RecursionError, MemoryError):
         return "Kod çok iç içe ya da çok büyük olduğu için ayrıştırılamadı.", None
     return None
