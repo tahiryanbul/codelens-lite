@@ -24,6 +24,12 @@ TOTAL_TIME_BUDGET_SECONDS = 20
 MAX_RETRIES = 0
 TIMEOUT_SECONDS = TOTAL_TIME_BUDGET_SECONDS / (MAX_RETRIES + 1)
 
+# Girdi uzunluğu sınırı (BB-K3-02, K1 black-box testinde bulundu). AI'ın yanıtı
+# MAX_TOKENS ile sınırlı (~150-200 satır kod); daha uzun bir fonksiyonun önerisi
+# yarıda kesilir. Ayrıca CC <= 10 hedefli bir projede 200 satırı aşan bir
+# fonksiyon zaten önce elle bölünmelidir.
+MAX_FUNCTION_LINES = 200
+
 SYSTEM_PROMPT = """You are a Python refactoring assistant inside a code quality tool.
 You will receive ONE Python function between <code-ID> and </code-ID> tags,
 where ID is a random identifier that changes on every request.
@@ -50,6 +56,14 @@ class AIUnavailableError(Exception):
 
 class AIRequestError(Exception):
     """API hatası, zaman aşımı veya anlaşılamayan yanıt (UC-05 4a)."""
+
+
+class AIInputTooLongError(Exception):
+    """Fonksiyon MAX_FUNCTION_LINES'ı aşıyor; AI'a istek gönderilmez."""
+
+
+def is_too_long(line_count: int) -> bool:
+    return line_count > MAX_FUNCTION_LINES
 
 
 def get_api_key() -> str | None:
@@ -109,6 +123,11 @@ def request_suggestion(
     """
     if not api_key:
         raise AIUnavailableError("API anahtarı tanımlı değil.")
+    line_count = len(masked_code.splitlines())
+    if is_too_long(line_count):
+        raise AIInputTooLongError(
+            f"Fonksiyon {line_count} satır; en fazla {MAX_FUNCTION_LINES} satır gönderilebilir."
+        )
     sender = send or _send_anthropic
     raw = sender(SYSTEM_PROMPT, build_user_message(masked_code), api_key)
     return parse_response(raw)

@@ -161,3 +161,30 @@ def test_missing_sdk_disables_feature(monkeypatch):
     monkeypatch.setitem(__import__("sys").modules, "anthropic", None)
     with pytest.raises(AIUnavailableError):
         client._send_anthropic("s", "u", "k")
+
+
+# --- BB-K3-02 (K1 black-box testi): girdi uzunluğu sınırı ---
+
+
+def _function_with_lines(n):
+    return "def f():\n" + "    x = 1\n" * (n - 2) + "    return x"
+
+
+def test_function_at_limit_is_sent():
+    code = _function_with_lines(client.MAX_FUNCTION_LINES)
+    assert len(code.splitlines()) == client.MAX_FUNCTION_LINES
+    result, _ = request_suggestion(code, "test-key", send=fake_sender(GOOD))
+    assert result.startswith("def f")
+
+
+def test_function_over_limit_is_not_sent():
+    calls = []
+
+    def spy(*args):
+        calls.append(args)
+        return GOOD
+
+    code = _function_with_lines(client.MAX_FUNCTION_LINES + 1)
+    with pytest.raises(client.AIInputTooLongError, match="201 satır"):
+        request_suggestion(code, "test-key", send=spy)
+    assert calls == []

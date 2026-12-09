@@ -5,7 +5,14 @@ import os
 
 import streamlit as st
 
-from codelens.ai.client import AIRequestError, AIUnavailableError, request_suggestion
+from codelens.ai.client import (
+    MAX_FUNCTION_LINES,
+    AIInputTooLongError,
+    AIRequestError,
+    AIUnavailableError,
+    is_too_long,
+    request_suggestion,
+)
 from codelens.ai.compare import build_suggestion, unified_diff, verdict
 from codelens.ai.extract import extract_function_source
 from codelens.ai.masking import mask_secrets
@@ -38,10 +45,17 @@ def render_ai_panel(sources: list[SourceFile], functions: list[FunctionMetric]) 
             "Sadeleştirme gerekli olmayabilir, yine de devam edebilirsiniz."
         )
 
+    too_long = is_too_long(metric.endline - metric.lineno + 1)
+    if too_long:
+        st.warning(
+            f"Bu fonksiyon {MAX_FUNCTION_LINES} satırdan uzun. AI önerisi alınamaz; "
+            "önce fonksiyonu daha küçük parçalara bölmeyi deneyin."
+        )
+
     api_key = _api_key()
     if api_key is None:
         st.info("AI önerisi devre dışı: API anahtarı tanımlı değil.")
-    if st.button("Öneri al", disabled=api_key is None):
+    if st.button("Öneri al", disabled=api_key is None or too_long):
         _run_request(sources, metric, api_key)
 
     entry = st.session_state.get(_STATE_KEY)
@@ -100,6 +114,9 @@ def _run_request(
     try:
         with st.spinner("Öneri alınıyor..."):
             code, explanation = request_suggestion(masked, api_key)
+    except AIInputTooLongError as exc:
+        st.warning(str(exc))
+        return
     except (AIRequestError, AIUnavailableError) as exc:
         st.error(f"{exc} Tekrar denemek için 'Öneri al' düğmesine basın.")
         return
