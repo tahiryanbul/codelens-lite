@@ -8,15 +8,15 @@ Her hata GitHub'da `bug` etiketli ayrı bir Issue olarak açılır (başlıklar 
 |---|---|---|---|---|---|---|---|
 | BUG-01 | #23 | macOS ZIP'lerindeki `__MACOSX/._*.py` dosyaları geçersiz dosya olarak listeleniyor | medium | K1 (kötü niyetli ZIP seti hazırlanırken) | K1 | `test_macos_resource_fork_files_are_ignored` ve 2 test daha | Kapatıldı |
 | BUG-02 | #24 | Bozuk ZIP içeriği `zipfile.BadZipFile` olarak yakalanmadan uygulamaya sızıyor (traceback) | high | K1 (white-box inceleme) | K1 | `test_corrupt_member_data_is_rejected_with_friendly_error` ve 2 test daha | Kapatıldı |
-| BUG-03 | #25 | Dosya adı arayüzde markdown olarak yorumlanıyor (ZIP içindeki ada gömülü bağlantı) | low | K1 (STRIDE R6 önleminin kod incelemesi) | K1 | `tests/test_app_helpers.py` (3 test) | Kapatıldı |
+| BUG-03 | Issue numarası teyit edilecek | Dosya adı arayüzde Markdown olarak yorumlanıyor | low | K1 (STRIDE R6 önleminin kod incelemesi) | K1 | `tests/test_app_helpers.py` (3 test) | Düzeltme PR #25'te |
 
 ## Hata özeti (rapor için)
 
 | | K1 (ingest/ ve yükleme arayüzü) |
 |---|---|
 | Bulunan hata | 3 |
-| Kapatılan | 3 |
-| Açık kalan | 0 |
+| K1 dalında düzeltmesi bulunan | 3 |
+| GitHub Issue kapanış özeti | Teslimden önce GitHub üzerinden teyit edilecek |
 
 ## Kısa açıklamalar
 

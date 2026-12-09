@@ -59,6 +59,8 @@ Tablonun tamamı `docs/phase2/K1-stride.md` dosyasındadır. Phase 4'te R10 (boz
 
 ## C. Bölüm 5 için K1 test sonuçları (≈½ sayfa)
 
+Ölçümler 09.12.2026 tarihinde `1b955f1` tabanlı K1 çalışma kopyasında Python 3.12.5 ile yeniden alındı. Tüm depoda 121 test geçti ve Ruff hata raporlamadı. Birleşmiş sürümde ve canlı ortamda regresyon ayrıca kaydedilecek.
+
 | Ölçüt | Sonuç |
 |---|---|
 | Test sayısı (`tests/ingest`) | 117 |
@@ -66,7 +68,7 @@ Tablonun tamamı `docs/phase2/K1-stride.md` dosyasındadır. Phase 4'te R10 (boz
 | Fonksiyon başına en yüksek CC | 6 (hedef: ≤ 10) |
 | Ortalama CC (Radon) | 2,65 (A) |
 | Bandit | 0 bulgu (hedef: 0 High) |
-| Bulunan / kapatılan hata | 3 / 3 |
+| Bulunan / K1 dalında düzeltmesi bulunan hata | 3 / 3 |
 
 Yöntem: En karmaşık iki fonksiyon (`_check_declared_limits`, CC = 6; `_validate_entries`, CC = 5) için akış grafiği çizilip V(G) = E − N + 2 ile elle hesaplandı ve Radon ile karşılaştırıldı (sonuçlar aynı). Her fonksiyonun temel yolları testlerle çalıştırıldı; her ikisinde de bir temel yolun mantıksal olarak uygulanamadığı görüldü. Kötü niyetli ZIP seti (path traversal, symlink, şifreli ZIP, zip bomb, bozuk içerik, iç içe ZIP) bellekte üretilen sahte arşivlerle test edildi.
 
@@ -102,9 +104,21 @@ Konuşma akışı: yükle → doğrula → (ekip akışında) analiz et → öne
 
 ## F. Rapor teslimi öncesi K1 kontrol listesi
 - [ ] README'de `python -m streamlit run codelens/app.py` komutu var; temiz bir klasörde denendi
-- [ ] Issue #23, #24, #25 kapandı, kapalı halin ekran görüntüleri alındı
+- [ ] Issue #23 ve #24'ün durumu, BUG-03 Issue numarası ve PR #25'in birleştirme durumu teyit edildi, ekran görüntüleri alındı
 - [ ] `docs/dir/aysenur.md` güncel (Phase 4)
 - [ ] `docs/diagrams/guvenli-yukleme-sequence.png` rapora eklendi
 - [ ] STRIDE tablosuna diğer üç kişi kendi risklerini ekledi
 - [ ] Review yorumu ve düzeltmesinin ekran görüntüsü alındı
 - [ ] Diğer üç modülü anlatabilecek durumdayım (midterm/final soruları)
+
+## G. K1 → K3 black-box test kaydı
+
+Test eden Ayşenur (K1). Sonuçlara tarih, ortam, commit ve kanıt bağlantısı eklenir.
+
+| ID | UC | Girdi ve işlem | Beklenen sonuç | Sonuç ve kanıt |
+|---|---|---|---|---|
+| BB-K3-01 | UC-05 | Fonksiyon içermeyen geçerli bir Python dosyası yükle ve AI alanına bak | Öneri alınamadığı açıklanır | Bekliyor |
+| BB-K3-02 | UC-05 | Uzun ve geçerli bir fonksiyon seçip öneri iste | K3 ile kararlaştırılan uzunluk davranışı uygulanır ve arayüz kullanılabilir kalır | K3 kabul sınırı bekleniyor |
+| BB-K3-03 | UC-05 | Yalnızca sahte anahtar içeren bir fonksiyon için taklit API ortamında öneri iste | Ekran maskeleme sayısını gösterir ve istekteki sahte anahtar maskelenir | Bekliyor |
+| BB-K3-04 | UC-06 | Taklit API'den daha düşük CC'li geçerli bir öneri al | İki kod, fark görünümü, CC değerleri ve CC farkı gösterilir | Bekliyor |
+| BB-K3-05 | UC-06 | Taklit API'den sözdizimi geçersiz bir öneri al | Uyarı gösterilir ve CC karşılaştırması yapılmaz | Bekliyor |
