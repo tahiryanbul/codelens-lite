@@ -258,9 +258,6 @@ def test_bb08_10_same_record_selected_twice(tmp_path, monkeypatch):
 
 
 # BB-08.11 (EP: aynı dosyada aynı adlı iki fonksiyon) – BUG, bkz. K2-blackbox-K4.md
-@pytest.mark.xfail(
-    strict=True, reason="BUG-K4-01: aynı anahtarlı fonksiyon karşılaştırmada kayboluyor"
-)
 def test_bb08_11_redefined_function_not_lost():
     code = "def f():\n    return 1\n\ndef f(x):\n    if x:\n        return 1\n    return 2\n"
     result = _analysis(code)

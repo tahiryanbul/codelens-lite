@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from codelens.models import AnalysisResult
+from codelens.models import AnalysisResult, FunctionMetric
 
 
 @dataclass(frozen=True)
@@ -49,14 +49,30 @@ def compare_function(key, old_cc, new_cc) -> FunctionComparison:
     )
 
 
+def _index_functions(
+    functions: list[FunctionMetric],
+) -> dict[str, int]:
+    """Preserve repeated function names in source order."""
+    indexed: dict[str, int] = {}
+    counts: dict[str, int] = {}
+
+    for metric in sorted(functions, key=lambda m: (m.key, m.lineno, m.endline)):
+        base_key = metric.key
+        counts[base_key] = counts.get(base_key, 0) + 1
+        occurrence = counts[base_key]
+        key = base_key if occurrence == 1 else f"{base_key}#{occurrence}"
+        indexed[key] = metric.complexity
+
+    return indexed
+
+
 def compare_functions(
     old: AnalysisResult,
     new: AnalysisResult,
 ) -> list[FunctionComparison]:
     """Match functions by file path and function name."""
-    old_functions = {metric.key: metric.complexity for metric in old.functions}
-
-    new_functions = {metric.key: metric.complexity for metric in new.functions}
+    old_functions = _index_functions(old.functions)
+    new_functions = _index_functions(new.functions)
 
     keys = sorted(old_functions.keys() | new_functions.keys())
 
