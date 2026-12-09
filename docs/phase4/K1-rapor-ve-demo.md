@@ -113,12 +113,12 @@ Konuşma akışı: yükle → doğrula → (ekip akışında) analiz et → öne
 
 ## G. K1 → K3 black-box test kaydı
 
-Test eden Ayşenur (K1). Sonuçlara tarih, ortam, commit ve kanıt bağlantısı eklenir.
+K1 adına test eden ChatGPT (Codex), 09.12.2026. Ortam PR #20, commit `ebd4159`, Streamlit AppTest. Sentetik kaynaklar AI paneline verildi ve sağlayıcı göndericisi taklit edildi. Test kapsamı AI paneli ve gönderim sınırıdır. Dosya yükleme ekranı ve canlı sağlayıcı birleşmiş sürümde ayrıca doğrulanacak.
 
 | ID | UC | Girdi ve işlem | Beklenen sonuç | Sonuç ve kanıt |
 |---|---|---|---|---|
-| BB-K3-01 | UC-05 | Fonksiyon içermeyen geçerli bir Python dosyası yükle ve AI alanına bak | Öneri alınamadığı açıklanır | Bekliyor |
-| BB-K3-02 | UC-05 | Uzun ve geçerli bir fonksiyon seçip öneri iste | K3 ile kararlaştırılan uzunluk davranışı uygulanır ve arayüz kullanılabilir kalır | K3 kabul sınırı bekleniyor |
-| BB-K3-03 | UC-05 | Yalnızca sahte anahtar içeren bir fonksiyon için taklit API ortamında öneri iste | Ekran maskeleme sayısını gösterir ve istekteki sahte anahtar maskelenir | Bekliyor |
-| BB-K3-04 | UC-06 | Taklit API'den daha düşük CC'li geçerli bir öneri al | İki kod, fark görünümü, CC değerleri ve CC farkı gösterilir | Bekliyor |
-| BB-K3-05 | UC-06 | Taklit API'den sözdizimi geçersiz bir öneri al | Uyarı gösterilir ve CC karşılaştırması yapılmaz | Bekliyor |
+| BB-K3-01 | UC-05 | Fonksiyon içermeyen geçerli bir Python kaynağı ver | Öneri alınamadığı açıklanır | Geçti. Bilgi mesajı gösterildi, öneri düğmesi görünmedi. |
+| BB-K3-02 | UC-05 | 502 satırlık geçerli bir fonksiyon için öneri iste | K3 ile kararlaştırılan uzunluk davranışı uygulanır ve arayüz kullanılabilir kalır | Gözlem. Girdi taklit göndericiye ulaştı, arayüz öneriyle birlikte CC 1 → 1 gösterdi. Kabul sınırı teyit bekliyor. |
+| BB-K3-03 | UC-05 | Yalnızca sahte anahtar içeren bir fonksiyon için taklit API ortamında öneri iste | Ekran maskeleme sayısını gösterir ve istekteki sahte anahtar maskelenir | Geçti. Ekran 1 öğenin maskelendiğini bildirdi. Taklit göndericiye ulaşan metinde maske vardı ve sahte değer bulunmadı. |
+| BB-K3-04 | UC-06 | Taklit API'den daha düşük CC'li geçerli bir öneri al | İki kod, fark görünümü, CC değerleri ve CC farkı gösterilir | Geçti. Orijinal CC 2, öneri CC 1, fark −1. İki kod ve fark görünümü doğrulandı. |
+| BB-K3-05 | UC-06 | Taklit API'den sözdizimi geçersiz bir öneri al | Uyarı gösterilir ve CC karşılaştırması yapılmaz | Geçti. Geçersiz Python uyarısı gösterildi ve CC kartları görünmedi. |
