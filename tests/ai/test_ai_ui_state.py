@@ -1,0 +1,32 @@
+"""Review (PR #20, Tahir): dosyanın yeni sürümü yüklenince eski öneri gösterilmemeli."""
+
+from codelens.ai.compare import build_suggestion
+from codelens.ai.ui import fingerprint, is_current
+from codelens.models import FunctionMetric, SourceFile
+
+OLD = "def f(x):\n    if x:\n        return 1\n    return 0\n"
+NEW = OLD.replace("return 0", "return -1")
+METRIC = FunctionMetric("a.py", "f", 1, 4, 2, "A")
+
+
+def _entry(content):
+    s = build_suggestion(METRIC, content, "def f(x):\n    return int(bool(x))", "", 0)
+    return {"suggestion": s, "fingerprint": fingerprint(content)}
+
+
+def test_same_function_same_file_is_current():
+    assert is_current(_entry(OLD), METRIC, SourceFile("a.py", OLD, 4))
+
+
+def test_updated_file_makes_suggestion_stale():
+    assert not is_current(_entry(OLD), METRIC, SourceFile("a.py", NEW, 4))
+
+
+def test_other_function_is_not_current():
+    other = FunctionMetric("a.py", "g", 1, 4, 2, "A")
+    assert not is_current(_entry(OLD), other, SourceFile("a.py", OLD, 4))
+
+
+def test_no_entry_or_no_source():
+    assert not is_current(None, METRIC, SourceFile("a.py", OLD, 4))
+    assert not is_current(_entry(OLD), METRIC, None)

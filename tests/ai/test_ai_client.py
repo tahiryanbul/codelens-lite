@@ -104,3 +104,60 @@ def test_get_api_key_from_env(monkeypatch):
     assert client.get_api_key() == "abc"
     monkeypatch.delenv("ANTHROPIC_API_KEY")
     assert client.get_api_key() is None
+
+
+# --- Review (PR #20, Tahir): toplam bekleme süresi 20 sn'yi aşmamalı ---
+
+
+def test_total_wait_within_budget():
+    total = client.TIMEOUT_SECONDS * (client.MAX_RETRIES + 1)
+    assert total <= client.TOTAL_TIME_BUDGET_SECONDS <= 20
+
+
+class _FakeSDK:
+    """anthropic paketinin testte kullanılan küçük bir taklidi (ağ çağrısı yok)."""
+
+    class APIError(Exception):
+        pass
+
+    class APITimeoutError(APIError):
+        pass
+
+    def __init__(self, reply=None, error=None):
+        self.reply, self.error, self.client_kwargs = reply, error, None
+        sdk = self
+
+        class _Messages:
+            def create(self, **kwargs):
+                if sdk.error:
+                    raise sdk.error
+                block = type("B", (), {"type": "text", "text": sdk.reply})()
+                return type("M", (), {"content": [block]})()
+
+        class Anthropic:
+            def __init__(self, **kwargs):
+                sdk.client_kwargs = kwargs
+                self.messages = _Messages()
+
+        self.Anthropic = Anthropic
+
+
+def test_sdk_called_without_automatic_retry(monkeypatch):
+    fake = _FakeSDK(reply=GOOD)
+    monkeypatch.setitem(__import__("sys").modules, "anthropic", fake)
+    assert client._send_anthropic("s", "u", "k") == GOOD
+    assert fake.client_kwargs["max_retries"] == 0
+    assert fake.client_kwargs["timeout"] <= 20
+
+
+def test_sdk_timeout_becomes_request_error(monkeypatch):
+    fake = _FakeSDK(error=_FakeSDK.APITimeoutError())
+    monkeypatch.setitem(__import__("sys").modules, "anthropic", fake)
+    with pytest.raises(AIRequestError, match="20 saniye"):
+        client._send_anthropic("s", "u", "k")
+
+
+def test_missing_sdk_disables_feature(monkeypatch):
+    monkeypatch.setitem(__import__("sys").modules, "anthropic", None)
+    with pytest.raises(AIUnavailableError):
+        client._send_anthropic("s", "u", "k")

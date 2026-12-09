@@ -12,11 +12,17 @@ import re
 import secrets
 from collections.abc import Callable
 
-# Tekrarlanabilirlik için sabit ayarlar (Phase 2 kabul kriteri: yanıt <= 20 sn)
+# Tekrarlanabilirlik için sabit ayarlar
 MODEL = "claude-haiku-5-5"
 TEMPERATURE = 0.0
 MAX_TOKENS = 2000
-TIMEOUT_SECONDS = 20
+
+# Kabul kriteri: kullanıcı en fazla 20 sn bekler. SDK'nın otomatik yeniden
+# denemesi kapalıdır; aksi halde her deneme kendi süresini kullanır ve toplam
+# bekleme 20 sn'yi aşar. Yeniden deneme kullanıcıya bırakılır (UC-05 4a).
+TOTAL_TIME_BUDGET_SECONDS = 20
+MAX_RETRIES = 0
+TIMEOUT_SECONDS = TOTAL_TIME_BUDGET_SECONDS / (MAX_RETRIES + 1)
 
 SYSTEM_PROMPT = """You are a Python refactoring assistant inside a code quality tool.
 You will receive ONE Python function between <code-ID> and </code-ID> tags,
@@ -109,14 +115,14 @@ def request_suggestion(
 
 
 def _send_anthropic(system_prompt: str, user_message: str, api_key: str) -> str:
-    """Sağlayıcıya özgü tek fonksiyon. Testlerde çağrılmaz."""
+    """Sağlayıcıya özgü tek fonksiyon. Testlerde sahte bir SDK ile çağrılır."""
     try:
         import anthropic
     except ImportError as exc:
         raise AIUnavailableError("anthropic kütüphanesi kurulu değil.") from exc
 
     client = anthropic.Anthropic(
-        api_key=api_key, timeout=TIMEOUT_SECONDS, max_retries=1
+        api_key=api_key, timeout=TIMEOUT_SECONDS, max_retries=MAX_RETRIES
     )
     try:
         message = client.messages.create(
@@ -128,7 +134,7 @@ def _send_anthropic(system_prompt: str, user_message: str, api_key: str) -> str:
         )
     except anthropic.APITimeoutError as exc:
         raise AIRequestError(
-            f"AI {TIMEOUT_SECONDS} saniye içinde yanıt vermedi."
+            f"AI {TOTAL_TIME_BUDGET_SECONDS} saniye içinde yanıt vermedi."
         ) from exc
     except anthropic.APIError as exc:
         raise AIRequestError(

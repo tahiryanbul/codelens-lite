@@ -1,5 +1,6 @@
 """UC-05/06 Streamlit arayüzü. app.py bu modülden yalnızca render_ai_panel'i çağırır."""
 
+import hashlib
 import os
 
 import streamlit as st
@@ -43,9 +44,36 @@ def render_ai_panel(sources: list[SourceFile], functions: list[FunctionMetric]) 
     if st.button("Öneri al", disabled=api_key is None):
         _run_request(sources, metric, api_key)
 
-    suggestion = st.session_state.get(_STATE_KEY)
-    if suggestion is not None and suggestion.function_key == metric.key:
-        _render_suggestion(suggestion)
+    entry = st.session_state.get(_STATE_KEY)
+    source = _find_source(sources, metric)
+    if is_current(entry, metric, source):
+        _render_suggestion(entry["suggestion"])
+    elif entry is not None:
+        # Farklı fonksiyon seçildi veya dosyanın yeni bir sürümü yüklendi:
+        # eski öneri ekranda kalmasın.
+        st.session_state.pop(_STATE_KEY, None)
+
+
+def fingerprint(content: str) -> str:
+    """Kaynak dosyanın SHA-256 parmak izi (K4'ün UC-07 yöntemiyle aynı)."""
+    return hashlib.sha256(content.encode("utf-8")).hexdigest()
+
+
+def is_current(
+    entry: dict | None, metric: FunctionMetric, source: SourceFile | None
+) -> bool:
+    """Kayıtlı öneri, seçili fonksiyona ve dosyanın şu anki içeriğine mi ait?"""
+    if entry is None or source is None:
+        return False
+    return entry["suggestion"].function_key == metric.key and entry[
+        "fingerprint"
+    ] == fingerprint(source.content)
+
+
+def _find_source(
+    sources: list[SourceFile], metric: FunctionMetric
+) -> SourceFile | None:
+    return next((s for s in sources if s.path == metric.file_path), None)
 
 
 def _select_function(functions: list[FunctionMetric]) -> FunctionMetric:
@@ -60,7 +88,7 @@ def _select_function(functions: list[FunctionMetric]) -> FunctionMetric:
 def _run_request(
     sources: list[SourceFile], metric: FunctionMetric, api_key: str | None
 ) -> None:
-    source = next((s for s in sources if s.path == metric.file_path), None)
+    source = _find_source(sources, metric)
     if source is None:
         st.error("Fonksiyonun bulunduğu dosya bulunamadı.")
         return
@@ -76,9 +104,10 @@ def _run_request(
         st.error(f"{exc} Tekrar denemek için 'Öneri al' düğmesine basın.")
         return
 
-    st.session_state[_STATE_KEY] = build_suggestion(
-        metric, masked, code, explanation, count
-    )
+    st.session_state[_STATE_KEY] = {
+        "suggestion": build_suggestion(metric, masked, code, explanation, count),
+        "fingerprint": fingerprint(source.content),
+    }
 
 
 def _render_suggestion(s: Suggestion) -> None:
