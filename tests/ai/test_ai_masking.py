@@ -69,7 +69,28 @@ def test_bearer_token_masked():
     assert count == 1
 
 
-@pytest.mark.xfail(strict=True, reason="Bilinen sınırlama: tırnaksız değer")
-def test_unquoted_secret_in_comment():
-    _, count = mask_secrets("# token: abc123xyz")
+# --- PR #20 review (Tahir): tırnaksız gizli bilgi artık xfail değil ---
+
+
+@pytest.mark.parametrize(
+    "code, secret",
+    [
+        ("# token: abc123xyz", "abc123xyz"),
+        ("x = 1  # password=hunter2", "hunter2"),
+        ("# API_KEY = sk_live_0001", "sk_live_0001"),
+        ("#db_secret:s3cr3t!", "s3cr3t!"),
+    ],
+)
+def test_unquoted_secret_in_comment_is_masked(code, secret):
+    masked, count = mask_secrets(code)
+    assert secret not in masked
+    assert MASK in masked
     assert count == 1
+
+
+def test_code_with_sensitive_name_is_not_changed():
+    # Yorum dışında tırnaksız değer koddur; değiştirilirse öneri bozulur.
+    code = "api_key = load_key()\ntoken = request.headers[name]\n"
+    masked, count = mask_secrets(code)
+    assert masked == code
+    assert count == 0

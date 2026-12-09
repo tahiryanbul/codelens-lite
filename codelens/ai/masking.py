@@ -18,6 +18,18 @@ _SENSITIVE_ASSIGNMENT = re.compile(
     """
 )
 
+# 1b) Yorum satırında tırnaksız yazılmış değerler: "# token: abc123", "# password=x"
+# Yalnızca yorumlarda uygulanır; koddaki "api_key = load_key()" gibi bir çağrı
+# gizli bilgi değil, koddur ve değiştirilirse öneri bozulur.
+_SENSITIVE_IN_COMMENT = re.compile(
+    r"""(?ix)
+    (?P<prefix>\#[^\n]*?
+      \b\w*(?:password|passwd|pwd|secret|token|api_?key|access_?key|private_?key)\w*\b
+      \s*[:=]\s*)
+    (?P<value>[^\s'"]+)
+    """
+)
+
 # 2) Biçiminden tanınan anahtarlar ve diğer gizli bilgiler (değişken adından bağımsız)
 _PATTERNS = [
     re.compile(
@@ -48,6 +60,8 @@ def mask_secrets(code: str) -> tuple[str, int]:
         return f"{match.group('name')}{match.group('sep')}{q}{MASK}{q}"
 
     masked = _SENSITIVE_ASSIGNMENT.sub(_replace_assignment, code)
+    masked, n = _SENSITIVE_IN_COMMENT.subn(lambda m: m.group("prefix") + MASK, masked)
+    count += n
 
     for pattern in _PATTERNS:
         masked, n = pattern.subn(MASK, masked)

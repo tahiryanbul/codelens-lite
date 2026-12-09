@@ -188,3 +188,35 @@ def test_function_over_limit_is_not_sent():
     with pytest.raises(client.AIInputTooLongError, match="201 satır"):
         request_suggestion(code, "test-key", send=spy)
     assert calls == []
+
+
+# --- PR #20 follow-up review (Tahir): 20 sn uçtan uca, gerçek geçen süreyle ölçülür ---
+
+
+def test_slow_sender_is_cut_at_budget(monkeypatch):
+    import time
+
+    monkeypatch.setattr(client, "TOTAL_TIME_BUDGET_SECONDS", 0.3)
+
+    def slow_sender(*_):
+        time.sleep(2)
+        return GOOD
+
+    start = time.monotonic()
+    with pytest.raises(AIRequestError, match="saniye içinde yanıt vermedi"):
+        request_suggestion("def f(): ...", "test-key", send=slow_sender)
+    elapsed = time.monotonic() - start
+    assert elapsed < 0.3 + 0.5  # bütçe + küçük pay; 2 sn beklenmedi
+
+
+def test_fast_sender_within_budget(monkeypatch):
+    import time
+
+    monkeypatch.setattr(client, "TOTAL_TIME_BUDGET_SECONDS", 1)
+
+    def quick_sender(*_):
+        time.sleep(0.05)
+        return GOOD
+
+    code, _ = request_suggestion("def f(): ...", "test-key", send=quick_sender)
+    assert code.startswith("def f")

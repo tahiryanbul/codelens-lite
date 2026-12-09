@@ -11,15 +11,22 @@ import os
 import re
 import secrets
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 
 # Tekrarlanabilirlik için sabit ayarlar
 MODEL = "claude-haiku-5-5"
 TEMPERATURE = 0.0
 MAX_TOKENS = 2000
 
-# Kabul kriteri: kullanıcı en fazla 20 sn bekler. SDK'nın otomatik yeniden
-# denemesi kapalıdır; aksi halde her deneme kendi süresini kullanır ve toplam
-# bekleme 20 sn'yi aşar. Yeniden deneme kullanıcıya bırakılır (UC-05 4a).
+# Kabul kriteri: kullanıcı en fazla 20 sn bekler (AC-05.6).
+# İki katman vardır:
+# 1) Uçtan uca garanti: istek ayrı bir iş parçacığında çalışır ve
+#    TOTAL_TIME_BUDGET_SECONDS dolunca kullanıcıya hata döner (_call_with_deadline).
+#    HTTP kütüphanelerinin "timeout" ayarı bağlantı ve okuma adımlarına ayrı ayrı
+#    uygulandığından tek başına toplam süreyi garanti etmez (PR #20 review, Tahir).
+# 2) SDK ayarları: otomatik yeniden deneme kapalı, istek zaman aşımı aynı bütçe.
+#    Yeniden deneme kullanıcıya bırakılır (UC-05 4a).
 TOTAL_TIME_BUDGET_SECONDS = 20
 MAX_RETRIES = 0
 TIMEOUT_SECONDS = TOTAL_TIME_BUDGET_SECONDS / (MAX_RETRIES + 1)
@@ -129,8 +136,27 @@ def request_suggestion(
             f"Fonksiyon {line_count} satır; en fazla {MAX_FUNCTION_LINES} satır gönderilebilir."
         )
     sender = send or _send_anthropic
-    raw = sender(SYSTEM_PROMPT, build_user_message(masked_code), api_key)
+    message = build_user_message(masked_code)
+    raw = _call_with_deadline(sender, (SYSTEM_PROMPT, message, api_key))
     return parse_response(raw)
+
+
+def _call_with_deadline(sender: Sender, args: tuple[str, str, str]) -> str:
+    """Göndericiyi en fazla TOTAL_TIME_BUDGET_SECONDS bekler.
+
+    Süre dolarsa kullanıcıya hemen hata döner; arka plandaki istek kendi zaman
+    aşımıyla kapanır ve sonucu kullanılmaz.
+    """
+    pool = ThreadPoolExecutor(max_workers=1)
+    future = pool.submit(sender, *args)
+    try:
+        return future.result(timeout=TOTAL_TIME_BUDGET_SECONDS)
+    except FutureTimeout as exc:
+        raise AIRequestError(
+            f"AI {TOTAL_TIME_BUDGET_SECONDS} saniye içinde yanıt vermedi."
+        ) from exc
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
 
 
 def _send_anthropic(system_prompt: str, user_message: str, api_key: str) -> str:
