@@ -24,10 +24,14 @@ def _split_sources(
 
 
 def _format_syntax_issue(source: SourceFile) -> str:
-    """Sözdizimi veya okuma sorununu tek satırda biçimlendirir."""
+    """Sözdizimi veya okuma sorununu tek satırda, düz metin olarak biçimlendirir.
+
+    Dosya adı kullanıcının kontrolündedir; markdown karakteri eklenmez ve çıktı
+    st.text ile gösterilir (aksi halde ``[bağlantı](...)`` gibi adlar yorumlanır).
+    """
     if source.syntax_error_line:
-        return f"`{source.path}` → Satır {source.syntax_error_line}: " f"{source.syntax_error}"
-    return f"`{source.path}` → {source.syntax_error}"
+        return f"{source.path} → Satır {source.syntax_error_line}: {source.syntax_error}"
+    return f"{source.path} → {source.syntax_error}"
 
 
 def _render_valid_files(valid: list[SourceFile]) -> None:
@@ -39,7 +43,7 @@ def _render_valid_files(valid: list[SourceFile]) -> None:
     if valid:
         with st.expander("Geçerli dosyalar", expanded=True):
             for source in valid:
-                st.write(f"- `{source.path}` ({source.line_count} satır)")
+                st.text(f"- {source.path} ({source.line_count} satır)")
 
 
 def _render_invalid_files(invalid: list[SourceFile]) -> None:
@@ -48,7 +52,7 @@ def _render_invalid_files(invalid: list[SourceFile]) -> None:
         return
     st.warning(f"{len(invalid)} dosyada sorun var; bu dosyalar analize alınmayacak:")
     for source in invalid:
-        st.write(f"- {_format_syntax_issue(source)}")
+        st.text(f"- {_format_syntax_issue(source)}")
 
 
 def render_upload_section() -> None:

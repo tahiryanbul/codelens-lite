@@ -42,6 +42,8 @@ Gerekçe: 100 dosya × 1 MB = 100 MB olduğu için limitler tutarlıdır. 100 MB
 | AC-02.9 | Hiç `.py` yoksa "Analiz edilecek Python dosyası bulunamadı" uyarısı verilir. | Test: yalnızca `.txt` içeren ZIP |
 | AC-02.10 | Her `.py` için AC-01.3 – AC-01.6 uygulanır. Sözdizimi hatalı dosyalar listede işaretlenir, geçerli olanlar analize alınır. | Test: 3 dosyadan biri hatalı |
 | AC-02.11 | Hiçbir dosya çalıştırılmaz (AC-01.7 ile aynı). | Aynı tarama |
+| AC-02.12 | macOS'in eklediği `__MACOSX/` klasörü ve `._` ile başlayan dosyalar listeye alınmaz; yine de yol, symlink ve şifre kontrolünden geçer (BUG-01). | Test: macOS ZIP'i, `__MACOSX/../evil.py` |
+| AC-02.13 | Merkezi dizini sağlam ama içeriği bozuk ZIP (CRC hatası, bozuk sıkıştırma, yalan söyleyen başlık) istisna fırlatmadan `IngestError` ile reddedilir (BUG-02). | Test: 3 bozulma türü |
 
 ## Alınan kararlar
 - ZIP limiti 20 MB, açılmış toplam limiti 100 MB olarak belirlendi (ilk taslaktaki 5 MB / 20 MB değerleri revize edildi).
