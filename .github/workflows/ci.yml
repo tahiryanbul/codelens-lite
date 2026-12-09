@@ -20,16 +20,26 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
 
+      - name: Dependency Compatibility
+        run: python -m pip check
+
       - name: Lint
         run: ruff check .
 
       - name: Tests and Coverage
         run: python -m pytest --cov=codelens --cov-report=term-missing --cov-fail-under=75
 
+      - name: Ingest Coverage
+        run: python -m pytest tests/ingest/ --cov=codelens.ingest --cov-report=term-missing --cov-fail-under=85
+
       - name: Cyclomatic Complexity
         run: |
-          radon cc codelens/ -s -a
+          radon cc codelens/ -s -a --total-average
           ruff check codelens/ --select C901
+          python scripts/check_complexity.py
 
       - name: Security Scan
         run: bandit -r codelens/ -lll
+
+      - name: Dependency Security Audit
+        run: python -m pip_audit
