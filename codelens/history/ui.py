@@ -49,7 +49,7 @@ def render_saved_report(result: AnalysisResult) -> None:
     if result.functions:
         st.dataframe(
             [asdict(metric) for metric in result.functions],
-            use_container_width=True,
+            width="stretch",
         )
     else:
         st.info("No functions found.")
@@ -59,7 +59,7 @@ def render_saved_report(result: AnalysisResult) -> None:
     if result.findings:
         st.dataframe(
             [asdict(finding) for finding in result.findings],
-            use_container_width=True,
+            width="stretch",
         )
     else:
         st.success("No security findings.")
@@ -87,7 +87,7 @@ def render_history() -> None:
             st.info("No saved analyses yet.")
             return
 
-        st.dataframe(records, use_container_width=True)
+        st.dataframe(records, width="stretch")
 
         selected = st.selectbox(
             "Select an analysis",
@@ -149,7 +149,7 @@ def render_comparison(old: AnalysisResult, new: AnalysisResult) -> None:
 
         styled = frame.style.map(status_color, subset=["status"])
 
-        st.dataframe(styled, use_container_width=True)
+        st.dataframe(styled, width="stretch")
     else:
         st.info("No functions to compare.")
 
@@ -176,7 +176,7 @@ def render_comparison(old: AnalysisResult, new: AnalysisResult) -> None:
                 "Change": comparison.security_delta["LOW"],
             },
         ],
-        use_container_width=True,
+        width="stretch",
     )
 
 
