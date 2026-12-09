@@ -85,3 +85,38 @@ def test_find_duplicate(tmp_path):
 def test_missing_analysis(tmp_path):
     db = tmp_path / "test.db"
     assert get_analysis(999, db) is None
+
+
+def test_save_analysis_transaction_rollback(tmp_path):
+    import sqlite3
+    from contextlib import closing
+
+    import pytest
+
+    from codelens.history.database import get_connection, init_db
+
+    db = tmp_path / "rollback_test.db"
+    init_db(db)
+
+    with closing(get_connection(db)) as conn, conn:
+        conn.execute(
+            """
+            CREATE TRIGGER simulate_finding_failure
+            BEFORE INSERT ON findings
+            BEGIN
+                SELECT RAISE(ABORT, 'Simulated finding insert failure');
+            END;
+            """
+        )
+
+    with pytest.raises(sqlite3.IntegrityError, match="Simulated finding insert failure"):
+        save_analysis(sample_analysis(), db)
+
+    with closing(get_connection(db)) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM analyses").fetchone()[0] == 0
+
+        assert conn.execute("SELECT COUNT(*) FROM function_metrics").fetchone()[0] == 0
+
+        assert conn.execute("SELECT COUNT(*) FROM findings").fetchone()[0] == 0
+
+    assert list_analyses(db) == []
