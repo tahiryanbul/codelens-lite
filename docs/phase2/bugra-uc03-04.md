@@ -101,7 +101,7 @@ Veri tipleri `codelens/models.py` içinde.
 
 ```python
 # Ayşenur – ingest/
-def load_sources(uploaded_file) -> list[SourceFile]: ...
+def load_sources(name: str, data: bytes) -> list[SourceFile]: ...  # Phase 3 kodu ile eşitlendi
 
 # Buğra – analysis/, report/
 def analyze_complexity(sources: list[SourceFile]) -> tuple[list[FunctionMetric], list[str]]: ...

@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import streamlit as st
 
+from codelens.analysis import fingerprint, run_analysis
 from codelens.ingest import load_sources
 from codelens.ingest.errors import IngestError, UnsafeArchiveError
 from codelens.models import SourceFile
+from codelens.report.view import render_report
 
 
 def _split_sources(
@@ -60,6 +62,7 @@ def render_upload_section() -> None:
     if uploaded is None:
         st.session_state.pop("sources", None)
         st.session_state.pop("project_name", None)
+        st.session_state.pop("analysis", None)
         return
 
     try:
@@ -81,11 +84,29 @@ def render_upload_section() -> None:
     _render_valid_files(valid)
     _render_invalid_files(invalid)
 
-    if st.button("Analiz et", type="primary", disabled=not valid):
-        st.info(
-            "Kod analizi (K2), AI önerileri (K3) ve geçmiş (K4) modülleri "
-            "entegrasyon aşamasında buraya bağlanacaktır."
-        )
+    render_analysis_section(uploaded.name, sources)
+
+
+def render_analysis_section(project_name: str, sources: list[SourceFile]) -> None:
+    """UC-03 / UC-04: Analizi çalıştırır ve raporu gösterir.
+
+    Sonuç session_state'te parmak iziyle tutulur; farklı bir dosya yüklenince eski
+    rapor gösterilmez. AI önerileri (K3) ve geçmiş (K4) bu sonucu kullanacak.
+    """
+    current = fingerprint(sources)
+    result = st.session_state.get("analysis")
+    if result is not None and result.fingerprint != current:
+        st.session_state.pop("analysis", None)
+        result = None
+
+    has_valid = any(source.is_valid for source in sources)
+    if st.button("Analiz et", type="primary", disabled=not has_valid):
+        with st.spinner("Kod analiz ediliyor (kod çalıştırılmaz)..."):
+            result = run_analysis(project_name, sources)
+        st.session_state["analysis"] = result
+
+    if result is not None:
+        render_report(result, sources)
 
 
 st.set_page_config(page_title="CodeLens Lite", layout="wide")
