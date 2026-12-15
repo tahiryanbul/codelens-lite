@@ -1,3 +1,4 @@
+
 # DIR – AI Usage Record
 
 **Author:** tahiryanbul  
@@ -12,22 +13,80 @@
 | 25.11.2026 | 3 | ChatGPT | Streamlit arayüzü ve demo | History ve Compare ekranlarının oluşturulması istendi. | AI tarafından üretilen arayüz ve örnek veri kodları kullanıldı. | Tarayıcıda iki örnek analiz kaydedildi ve karşılaştırıldı. Kalite puanı 73'ten 100'e yükseldi. |
 | 25.11.2026 | 3 | ChatGPT | Otomatik arayüz testleri | Coverage değerinin artırılması için Streamlit AppTest testleri istendi. | AI tarafından üretilen beş arayüz testi kullanıldı. | History coverage %49'dan %86'ya yükseldi. 20 History testi başarılı oldu. |
 | 25.11.2026 | 3 | ChatGPT | CI/CD ve Git işlemleri | Quality gate entegrasyonu, merge, stash, commit ve format sorunları için destek istendi. | Önerilen CI yapılandırması ve Git komutları kullanıldı. | Yerel projede 21 test başarılı oldu. Coverage %87.25, Ruff 0 hata ve Bandit 0 High bulgu olarak ölçüldü. Pre-commit kontrolleri başarılı oldu. |
+| 26.11.2026 | 3 | ChatGPT | Peer code review - K3 PR #20 | AI modülünün kod farklarının incelenmesi ve kalite sorunlarının belirlenmesi istendi. | AI destekli inceleme sonucunda timeout, eksik SDK ve eski öneri durumuna ilişkin üç yorum gönderildi. | PR dosyaları ve ilgili kod satırları incelendi. Request Changes gönderildi. |
+| 09.12.2026 | 4 | ChatGPT | White-box testing | History modülündeki eksik satır ve dalların test edilmesi istendi. | AI tarafından önerilen AppTest, monkeypatch ve tmp_path testleri kullanıldı. SQLite rollback testi eklendi. | 31 History testi başarılı. 181 statement ve 36 branch tamamen kapsandı. |
+| 09.12.2026 | 4 | ChatGPT | McCabe ve CFG | En karmaşık iki History fonksiyonunun manuel CC hesabı ve kontrol akış grafikleri istendi. | AI destekli hesaplamalar ve Mermaid diyagramları rapora aktarıldı. | Karar noktaları ve CFG hesapları Radon sonuçlarıyla karşılaştırıldı. Her iki fonksiyon CC 7. |
+| 09.12.2026 | 4 | ChatGPT | Bug detection and fixing | Eksik hata geri bildiriminin test edilmesi ve düzeltilmesi istendi. | Regresyon testi ve Streamlit warning düzeltmesi kullanıldı. | Test düzeltmeden önce başarısız, sonra başarılı oldu. Issue #27 ve ce8f880 commit'i oluşturuldu. |
+| 09.12.2026 | 4 | ChatGPT | Dependency security | pip-audit bulgularının değerlendirilmesi ve uyumlu bağımlılık sürümlerinin belirlenmesi istendi. | Önerilen sürümler ayrı sanal ortamda aşamalı olarak denendi. Requirements dosyaları güncellendi. | Uygulama bağımlılık taraması 73 bildirilen bulgudan 0 bulguya indi. pip check ve 109 regresyon testi başarılı. |
+| 09.12.2026 | 4 | ChatGPT | Streamlit API compatibility | Deprecated parametrelerin güncel API ile değiştirilmesi istendi. | Beş use_container_width parametresi width="stretch" ile değiştirildi. | Git diff, Ruff, 109 regresyon testi ve History %100 coverage ile doğrulandı. |
+| 09.12.2026 | 4 | ChatGPT | CI/CD quality gates | Ingest coverage, Radon eşiği ve bağımlılık güvenlik kontrollerinin CI sistemine eklenmesi istendi. | Önerilen workflow ve Python complexity gate scripti kullanıldı. | Ingest coverage %97.20. CC 10, CC 11 ve geçersiz syntax testleri başarılı. Main CI #73 başarılı. |
+| 09.12.2026 | 4 | ChatGPT | Black-box testing - K2 | UC-03/04 için beklenen CC, rank, security ve quality score değerlerine dayalı testler istendi. | AI destekli test girdileri ve toplu API test scripti kullanıldı. | af6effb commit'inde 8/8 test başarılı. İlk UI kontrolleri ayrıca gerçekleştirildi. |
+| 09.12.2026 | 4 | ChatGPT | Follow-up code review - K3 | Önceki PR yorumlarına yapılan düzeltmelerin bağımsız doğrulanması istendi. | AI destekli test komutları ve follow-up review metni kullanıldı. | fb8bb3f commit'inde 151 passed, 1 xfailed, coverage %76.01. Timeout testinin sınırları ve maskeleme riski belirtildi. |
+| 09.12.2026 | 4 | ChatGPT | Test reporting and documentation | Test, güvenlik, CI ve review sonuçlarının raporlanması istendi. | AI tarafından hazırlanan Markdown rapor taslakları ve issue metinleri kullanıldı. | Raporlanan ölçümler terminal çıktıları, commit kimlikleri ve GitHub Actions sonuçlarıyla karşılaştırıldı. |
 | 15.12.2026 | 4 | Codex | K4 dokümantasyonu ve test doğrulaması | Phase 4 çalışmalarının belgelenmesi ve GitHub bağlantısının paylaşılması istendi. | Codex, commit geçmişini ve test raporlarını inceleyerek bu kaydı ve UC-07/08 belgesini güncelledi. | Ana uygulama bağlantıları kod üzerinden kontrol edildi. Geçici ortamda History testleri tekrarlandı. |
+| 15.12.2026 | 4 | ChatGPT | PR verification and merge conflict resolution | Önceki phase'lerden kalan işlerin belirlenmesi, PR #33, #35 ve #36'nın incelenmesi ve DIR dosyasındaki merge conflict'in çözülmesi istendi. | AI destekli PR incelemesi, merge sıralaması ve birleştirilmiş dokümantasyon taslağı hazırlandı. | GitHub PR durumları, code review kayıtları, CI sonuçları ve dosya farkları incelendi. PR #35 ve #33 kullanıcı tarafından merge edildi. PR #36 için conflict çözümü ve yeniden doğrulama bekleniyor. |
 
 ## Phase 4 – K4 çalışmaları
 
-9 Aralık 2026 tarihli çalışmalar aşağıda özetlenmiştir. AI kullanım kaydının tarihi dokümantasyonun güncellendiği gündür.
+9 Aralık 2026 tarihli çalışmalar aşağıda özetlenmiştir. AI kullanım kayıtlarının tarihleri ilgili çalışma veya dokümantasyon güncelleme tarihlerini göstermektedir.
 
-- [Test raporuna](../phase4/K4-test-results.md) göre 11 yeni testle History test sayısı 20’den 31’e çıktı. SQLite yazma hatasında üç tabloda da kısmi kayıt kalmadığı doğrulandı. #27 kapsamında yüklenemeyen kayıtlar için uyarı eklendi.
+- [Test raporuna](../phase4/K4-test-results.md) göre 11 yeni testle History test sayısı 20'den 31'e çıktı. SQLite yazma hatasında üç tabloda da kısmi kayıt kalmadığı doğrulandı. #27 kapsamında yüklenemeyen kayıtlar için uyarı eklendi.
 - [McCabe analizinde](../phase4/K4-mccabe.md) 18 kod bloğunun ortalama karmaşıklığı 2,94, en yüksek değeri 7 olarak ölçüldü.
 - [CI iş akışına](../../.github/workflows/ci.yml) kapsam eşikleri, karmaşıklık ve bağımlılık kontrolleri eklendi.
-- `8f947b7` ile [ana uygulamada](../../codelens/app.py) analiz raporundan kaydetme, Geçmiş ve Karşılaştır sekmeleri bağlandı. [UC-07 ve UC-08 belgesi](../uc-07-uc-08-history.md) bu akışı açıklar.
+- `8f947b7` ile History integration branch'inde analiz raporundan kaydetme, Geçmiş ve Karşılaştır sekmeleri bağlandı. [UC-07 ve UC-08 belgesi](../uc-07-uc-08-history.md) bu akışı açıklar.
 
 ### 15 Aralık 2026 doğrulaması
 
-`requirements-dev.txt` ile kurulan geçici ortamda `python -m pytest tests/history -q --cov=codelens.history --cov-branch` çalıştırıldı. İlk çalıştırmada bir arayüz testi zaman aşımına uğradı. Tekrarda 55 test geçti, 1 test beklenen başarısızlık (XFAIL) olarak sonuçlandı. History modülünde 181 ifadenin ve 36 dalın tamamı çalıştırıldı (%100). Bu ölçüm K2 kara kutu testlerini de içerir.
+`requirements-dev.txt` ile kurulan geçici ortamda `python -m pytest tests/history -q --cov=codelens.history --cov-branch` çalıştırıldı.
 
-### Bilinen sınırlamalar
+İlk çalıştırmada bir arayüz testi zaman aşımına uğradı. Tekrarda 55 test geçti, 1 test beklenen başarısızlık (XFAIL) olarak sonuçlandı.
 
-- [BUG-K4-01](../../tests/history/test_blackbox_k2.py) kapsamında aynı anahtara sahip fonksiyonlardan biri karşılaştırmada kaybolabiliyor.
-- Bağımsız `history_demo.py` örnek veri kullanır. Bu doğrulamada ana uygulamanın uçtan uca tarayıcı testi yapılmadı.
+History modülünde 181 ifadenin ve 36 dalın tamamı çalıştırıldı (%100). Bu ölçüm K2 kara kutu testlerini de içerir.
+
+Bu sonuçlar BUG-K4-01 düzeltmesinin main branch'ine alınmasından önceki doğrulamayı temsil eder.
+
+### BUG-K4-01 resolution
+
+[PR #35](https://github.com/tahiryanbul/codelens-lite/pull/35) resolves the duplicate function matching defect.
+
+Repeated function names are indexed by source order without modifying the shared data model or database schema.
+
+Reported PR verification results:
+
+- Four additional regression tests.
+- K2 History black-box tests: 25 passed.
+- History tests: 60 passed.
+- History statement coverage: 100% (191/191).
+- History branch coverage: 100% (38/38).
+- Full regression suite: 296 passed.
+- Overall coverage: 96.17%.
+- Ruff: passed.
+- New indexing function cyclomatic complexity: 3 (Rank A).
+
+PR #35 was approved, passed CI and was merged into main on 15 December 2026. The subsequent main CI run also passed.
+
+The previous XFAIL result is retained above as historical testing evidence, not as a current unresolved defect.
+
+### Integration status
+
+- PR #18: merged.
+- PR #35: merged.
+- PR #33: merged.
+- PR #36: History integration implemented in its feature branch; merge and renewed verification pending.
+- Full K3 and K4 application integration: pending.
+- Cloud deployment and live smoke testing: pending.
+
+## Limitations
+
+- The standalone `history_demo.py` uses sample analysis results rather than integrated analysis output.
+- AI-generated code was checked through automated tests, static analysis and selected browser tests.
+- Full code coverage does not guarantee defect-free software or exhaustive input coverage.
+- Dependency audit results reflect known vulnerabilities reported at the time of scanning.
+- Streamlit AppTest timeouts were observed in earlier verification runs. Their root causes were not conclusively established.
+- K4 black-box testing of K2 covered eight selected API-level scenarios and limited UI-level checks.
+- K3 review identified residual masking and timeout verification limitations at the reviewed revision.
+- BUG-K4-01 is fixed, but matching repeated function names by source order may become ambiguous if their relative order changes between versions.
+- Historical coverage and regression results refer to different commits and test environments. They do not represent a single final integrated system measurement.
+- Full application integration, cloud deployment and live smoke testing remain pending.
+- Exact historical AI model versions were not recorded.
+- Formal D, I, R scores and DIR bands remain pending until the official grading guide is available.

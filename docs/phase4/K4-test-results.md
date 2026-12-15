@@ -129,7 +129,7 @@ https://github.com/tahiryanbul/codelens-lite/issues/27
 
 Status:
 Fixed and verified in the development branch.
-Main branch integration and issue closure are pending.
+Integrated into main through PR #18. Issue closure has not yet been confirmed.
 
 This defect demonstrates that 100% code coverage
 does not guarantee defect-free software.
@@ -175,22 +175,49 @@ https://github.com/tahiryanbul/codelens-lite/pull/18
 
 ## 9. Black-box Testing
 
+Tester: K4
 Target module: K2 - Analysis and Reporting
 Target use cases: UC-03 and UC-04
+Date: 2026-12-09
+API-level tested commit: af6effb
+Test environment: isolated Git worktree
 
-Planned technique:
-Use Python source files with independently calculated
-expected cyclomatic complexity and quality results.
+Expected results were calculated before execution.
+The public run_analysis interface was tested without
+modifying the analysis implementation.
 
-Status: BLOCKED
+| ID | Scenario | Expected CC | Actual CC | Expected score | Actual score | Status |
+|---|---|---:|---:|---:|---:|---|
+| BB-01 | Simple function | 1 | 1 | 100 | 100 | PASS |
+| BB-02 | Single condition | 2 | 2 | 100 | 100 | PASS |
+| BB-03 | Loop and condition | 3 | 3 | 100 | 100 | PASS |
+| BB-04 | Complexity boundary | 10 | 10 | 100 | 100 | PASS |
+| BB-05 | Above boundary | 11 | 11 | 50 | 50 | PASS |
+| BB-06 | Safe multiplication | 1 | 1 | 100 | 100 | PASS |
+| BB-07 | One assert / B101 finding | - | 2 | 98 | 98 | PASS |
+| BB-08 | Ten conditions and 25 asserts | - | 36 | 0 | 0 | PASS |
 
-The analysis implementation was not available in
-the remote branches inspected on 2026-12-09.
+Total: 8 passed, 0 failed.
 
-Black-box execution results will be added when
-the implementation becomes available.
+Additional verification:
 
-No unexecuted test is reported as passed.
+- CC 10: Rank B, not complex.
+- CC 11: Rank C, complex.
+- BB-07: one LOW finding and security penalty of 2.
+- BB-08: 25 LOW findings, complexity penalty of 50
+  and security penalty capped at 50.
+- All scores remained within the 0-100 interval.
+- No analysis warnings were returned.
+
+CC and rank values for BB-07 and BB-08 were observed,
+rather than asserted as exact expected values.
+
+Initial UI-level checks were also performed on commit
+7619ca0. BB-01 complexity and score were verified.
+BB-02 complexity was verified.
+
+These tests do not constitute full end-to-end testing
+of the integrated application.
 
 ## 10. Deployment and Smoke Testing
 
@@ -213,7 +240,7 @@ Live URL smoke testing has not yet been performed.
   development branch, not the fully integrated system.
 - SQLite data persistence on Community Cloud remains
   a deployment risk.
-- Black-box testing and deployment remain pending.
+- Full integration, deployment and live smoke testing remain pending.
 
 ## 12. Conclusion
 
@@ -241,3 +268,104 @@ activities depend on team integration.
 - GitHub Issue #27
 - Successful GitHub Actions quality job
 
+
+## 14. Dependency Security Improvement
+
+Tool: pip-audit 2.10.1
+
+The initial application dependency audit reported
+73 vulnerability entries affecting Streamlit and Pillow.
+Some advisory identifiers were duplicated.
+
+Updates were first evaluated in an isolated environment.
+
+| Dependency | Previous | Updated |
+|---|---|---|
+| Streamlit | 1.39.0 | 1.68.0 |
+| Pillow | 10.4.0 | 13.0.0 |
+| Pytest | 8.3.3 | 9.0.3 |
+| Virtualenv | 21.14.5 | 21.14.13 |
+
+Final audit results:
+
+- Installed test environment: no known vulnerabilities.
+- requirements.txt: no known vulnerabilities.
+- requirements-dev.txt: no known vulnerabilities.
+- pip check: passed.
+- Regression tests: 109 passed.
+- History statement and branch coverage: 100%.
+
+An initial Streamlit AppTest timeout occurred once.
+The isolated test and subsequent full regression runs
+passed without increasing the timeout.
+The root cause was not conclusively established.
+
+Five deprecated Streamlit width parameters were migrated.
+All 109 regression tests passed after the change.
+
+Commits: b335cd6, 852f0fa.
+
+A clean audit indicates no reported known vulnerabilities
+at the time of scanning, not absolute security.
+
+## 15. CI/CD Quality Gate Improvements
+
+| Quality gate | Threshold | Verified local result |
+|---|---|---|
+| Dependency compatibility | No broken requirements | PASS |
+| Ruff | Zero lint errors | PASS |
+| Overall coverage | At least 75% | 85.78% |
+| Ingest coverage | At least 85% | 97.20% |
+| Cyclomatic complexity | CC <= 10 | Maximum 7 |
+| Bandit | Zero HIGH severity findings | 0 |
+| pip-audit | Zero known vulnerabilities | 0 |
+
+Radon analyzed 55 blocks with an average CC of 2.53.
+
+Complexity gate verification:
+
+| Scenario | Expected exit | Actual exit | Status |
+|---|---:|---:|---|
+| CC = 10 | 0 | 0 | PASS |
+| CC = 11 | 1 | 1 | PASS |
+| Invalid Python syntax | 1 | 1 | PASS |
+
+CI improvement commit: 74d623e.
+
+Integration evidence:
+
+- PR #18: merged.
+- Main merge commit: d34837f.
+- PR CI #72: passed in 51 seconds.
+- Main CI #73: passed in 47 seconds.
+
+Local numerical measurements above precede the merge
+of the latest K1 changes. The exact post-merge coverage
+and test counts have not been extracted from CI logs.
+
+## 16. Follow-up Peer Code Review
+
+Reviewed module: K3 - UC-05 and UC-06
+Pull request: #20
+Reviewed commit: fb8bb3f
+
+Independent verification in an isolated Git worktree:
+
+- AI tests: 73 passed, 1 xfailed.
+- Full regression suite: 151 passed, 1 xfailed.
+- Overall coverage: 76.01%.
+- Ruff: passed.
+- Anthropic SDK 2.18.0: installed successfully.
+- Dependency compatibility: passed.
+
+The missing SDK dependency and stale suggestion
+handling were addressed.
+
+Automatic retries were disabled. However, the timeout
+test verifies configuration rather than actual elapsed
+end-to-end request time.
+
+The unquoted secret masking limitation remained XFAIL.
+
+A follow-up Request Changes review was submitted.
+Later revisions require separate verification.
