@@ -1,0 +1,154 @@
+@startuml K2-sinif-diyagrami
+' CodeLens Lite – K2 (Buğra): analysis/, report/ ve ortak veri modeli
+' Görüntülemek için: VS Code PlantUML eklentisi veya https://www.plantuml.com/plantuml
+title CodeLens Lite – Analiz ve raporlama (UC-03 / UC-04) sınıf diyagramı
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+hide empty members
+
+package "codelens.models (ortak sözleşme)" {
+  class SourceFile <<frozen>> {
+    + path: str
+    + content: str
+    + line_count: int
+    + syntax_error: str | None
+    + syntax_error_line: int | None
+    + is_valid: bool {readOnly}
+  }
+
+  class FunctionMetric <<frozen>> {
+    + file_path: str
+    + name: str
+    + lineno: int
+    + endline: int
+    + complexity: int
+    + rank: Rank
+    + key: str {readOnly}
+    + is_complex: bool {readOnly}
+  }
+
+  class SecurityFinding <<frozen>> {
+    + file_path: str
+    + line: int
+    + test_id: str
+    + description: str
+    + severity: Severity
+    + confidence: Confidence
+  }
+
+  class ScoreBreakdown <<frozen>> {
+    + score: int
+    + complex_ratio: float
+    + cc_penalty: float
+    + security_penalty: float
+    + high: int
+    + medium: int
+    + low: int
+  }
+
+  class AnalysisResult {
+    + project_name: str
+    + fingerprint: str
+    + file_paths: list[str]
+    + functions: list[FunctionMetric]
+    + findings: list[SecurityFinding]
+    + score: ScoreBreakdown
+    + warnings: list[str]
+    + label: str
+    + created_at: datetime
+  }
+}
+
+package "codelens.analysis" {
+  class complexity <<module>> {
+    + analyze_complexity(sources): (list[FunctionMetric], list[str])
+    + module_metrics(sources, functions): list[ModuleMetric]
+    + file_complexity(source): list[FunctionMetric]
+  }
+  class ModuleMetric <<frozen>> {
+    + file_path: str
+    + loc: int
+    + sloc: int
+    + comments: int
+    + maintainability: float
+    + function_count: int
+  }
+  class security <<module>> {
+    + scan_security(sources): list[SecurityFinding]
+    + count_by_severity(findings): dict[str, int]
+  }
+  class score <<module>> {
+    + compute_score(functions, findings): ScoreBreakdown
+    + score_reasons(breakdown, functions): list[str]
+    + complex_ratio(functions): float
+  }
+  class pipeline <<module>> {
+    + run_analysis(project_name, sources): AnalysisResult
+    + fingerprint(sources): str
+  }
+}
+
+package "codelens.report" {
+  class tables <<module>> {
+    + complexity_table(functions): DataFrame
+    + filter_by_file(table, file_path): DataFrame
+    + highlight_complex(row): list[str]
+    + rank_counts(table): DataFrame
+    + findings_table(findings): DataFrame
+    + severity_counts(findings): DataFrame
+    + module_table(modules): DataFrame
+  }
+  class charts <<module>> {
+    + rank_chart(counts): alt.Chart
+    + severity_chart(counts): alt.Chart
+  }
+  class view <<module>> {
+    + render_report(result, sources)
+    + render_complexity(result, sources)
+    + render_security(result)
+  }
+}
+
+package "Dış kütüphaneler" {
+  class "radon (cc_visit, mi_visit, raw.analyze)" as Radon <<library>>
+  class "bandit (BanditManager)" as Bandit <<library>>
+}
+
+class "app.py" as App <<Streamlit>>
+class "ingest.load_sources (K1)" as Ingest <<K1>>
+class "history (K4) / ai (K3)" as Others <<K3/K4>>
+
+AnalysisResult *-- "0..*" FunctionMetric
+AnalysisResult *-- "0..*" SecurityFinding
+AnalysisResult *-- "1" ScoreBreakdown
+
+Ingest ..> SourceFile : üretir
+App ..> Ingest : çağırır
+App ..> pipeline : run_analysis()
+App ..> view : render_report()
+
+pipeline ..> complexity
+pipeline ..> security
+pipeline ..> score
+pipeline ..> AnalysisResult : üretir
+
+complexity ..> Radon
+complexity ..> FunctionMetric : üretir
+complexity ..> ModuleMetric : üretir
+security ..> Bandit : aynı süreçte, geçici klasör (ADR-002)
+security ..> SecurityFinding : üretir
+score ..> ScoreBreakdown : üretir
+
+view ..> tables
+view ..> charts
+view ..> score : score_reasons()
+charts ..> tables : sayım tabloları
+
+Others ..> AnalysisResult : tüketir
+
+note bottom of score
+  Score = 100 − min(50, 50·R_cc) − min(50, 20H + 8M + 2L)
+  0–100'e kırpılır, .5 yukarı yuvarlanır
+end note
+@enduml

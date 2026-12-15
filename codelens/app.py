@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import streamlit as st
 
+from codelens.analysis import fingerprint, run_analysis
 from codelens.ingest import load_sources
 from codelens.ingest.errors import IngestError, UnsafeArchiveError
-from codelens.models import SourceFile
+from codelens.models import AnalysisResult, SourceFile
+from codelens.report.view import render_report
 
 
 def _split_sources(
@@ -64,6 +66,7 @@ def render_upload_section() -> None:
     if uploaded is None:
         st.session_state.pop("sources", None)
         st.session_state.pop("project_name", None)
+        st.session_state.pop("analysis", None)
         return
 
     try:
@@ -85,11 +88,40 @@ def render_upload_section() -> None:
     _render_valid_files(valid)
     _render_invalid_files(invalid)
 
-    if st.button("Analiz et", type="primary", disabled=not valid):
-        st.info(
-            "Kod analizi (K2), AI önerileri (K3) ve geçmiş (K4) modülleri "
-            "entegrasyon aşamasında buraya bağlanacaktır."
-        )
+    render_analysis_section(uploaded.name, sources)
+
+
+def _is_reusable(result: AnalysisResult | None, project_name: str, current: str) -> bool:
+    """Önceki analiz yalnızca aynı içerik VE aynı proje adı için yeniden kullanılır.
+
+    Aynı içerik farklı adla yüklenirse (first.zip -> second.zip) eski sonuç eski
+    proje adını taşır; K4 bunu kaydederse geçmişte yanlış ad görünür.
+    """
+    return (
+        result is not None and result.fingerprint == current and result.project_name == project_name
+    )
+
+
+def render_analysis_section(project_name: str, sources: list[SourceFile]) -> None:
+    """UC-03 / UC-04: Analizi çalıştırır ve raporu gösterir.
+
+    Sonuç session_state'te parmak izi ve proje adıyla tutulur; farklı bir dosya ya da
+    aynı içerik farklı adla yüklenince eski rapor gösterilmez. AI önerileri (K3) ve
+    geçmiş (K4) bu sonucu kullanacak.
+    """
+    result = st.session_state.get("analysis")
+    if not _is_reusable(result, project_name, fingerprint(sources)):
+        st.session_state.pop("analysis", None)
+        result = None
+
+    has_valid = any(source.is_valid for source in sources)
+    if st.button("Analiz et", type="primary", disabled=not has_valid):
+        with st.spinner("Kod analiz ediliyor (kod çalıştırılmaz)..."):
+            result = run_analysis(project_name, sources)
+        st.session_state["analysis"] = result
+
+    if result is not None:
+        render_report(result, sources)
 
 
 st.set_page_config(page_title="CodeLens Lite", layout="wide")
