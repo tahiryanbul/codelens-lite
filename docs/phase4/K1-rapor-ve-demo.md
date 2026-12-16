@@ -68,7 +68,7 @@ Tablonun tamamı `docs/phase2/K1-stride.md` dosyasındadır. Phase 4'te R10 (boz
 | Fonksiyon başına en yüksek CC | 6 (hedef: ≤ 10) |
 | Ortalama CC (Radon) | 2,65 (A) |
 | Bandit | 0 bulgu (hedef: 0 High) |
-| Bulunan / kapatılan hata | 3 / 3 |
+| K1 hata kayıtları (bulunan / kapatılan / açık) | 4 / 3 / 1 ([Issue #29](https://github.com/tahiryanbul/codelens-lite/issues/29)) |
 
 Yöntem: En karmaşık iki fonksiyon (`_check_declared_limits`, CC = 6; `_validate_entries`, CC = 5) için akış grafiği çizilip V(G) = E − N + 2 ile elle hesaplandı ve Radon ile karşılaştırıldı (sonuçlar aynı). Her fonksiyonun temel yolları testlerle çalıştırıldı; her ikisinde de bir temel yolun mantıksal olarak uygulanamadığı görüldü. Kötü niyetli ZIP seti (path traversal, symlink, şifreli ZIP, zip bomb, bozuk içerik, iç içe ZIP) bellekte üretilen sahte arşivlerle test edildi.
 
