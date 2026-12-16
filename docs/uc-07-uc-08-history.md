@@ -186,4 +186,10 @@ On 9 December 2026, commit `8f947b7` connected [the main application](../codelen
 
 See the [test report](phase4/K4-test-results.md) for rollback and regression tests and the [McCabe report](phase4/K4-mccabe.md) for complexity measurements.
 
-**Known limitation (BUG-K4-01)** — When two functions share the same comparison key, one can disappear from the comparison. The [BB08-11 test](../tests/history/test_blackbox_k2.py) tracks this as an expected failure.
+**Resolved defect (BUG-K4-01)** — Duplicate function names previously caused comparison entries to overwrite one another when they shared the same comparison key. This defect was corrected in [PR #35](https://github.com/tahiryanbul/codelens-lite/pull/35), which was merged into `main` in commit `0e12ab1`.
+
+The comparison implementation now distinguishes repeated function keys using occurrence-based indexing. The XFAIL marker was removed from the [BB08-11 regression test](../tests/history/test_blackbox_k2.py), and additional [duplicate-function regression tests](../tests/history/test_duplicate_functions.py) were introduced.
+
+The History integration branch incorporates this fix through merge commit `e994e3a`.
+
+**Residual limitation:** Functions sharing the same file path and name are matched by occurrence order. Reordering such functions between analyses may affect their correspondence.

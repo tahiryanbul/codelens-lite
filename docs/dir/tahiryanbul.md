@@ -25,6 +25,8 @@
 | 09.12.2026 | 4 | ChatGPT | Test reporting and documentation | Test, güvenlik, CI ve review sonuçlarının raporlanması istendi. | AI tarafından hazırlanan Markdown rapor taslakları ve issue metinleri kullanıldı. | Raporlanan ölçümler terminal çıktıları, commit kimlikleri ve GitHub Actions sonuçlarıyla karşılaştırıldı. |
 | 15.12.2026 | 4 | Codex | K4 dokümantasyonu ve test doğrulaması | Phase 4 çalışmalarının belgelenmesi ve GitHub bağlantısının paylaşılması istendi. | Codex, commit geçmişini ve test raporlarını inceleyerek bu kaydı ve UC-07/08 belgesini güncelledi. | Ana uygulama bağlantıları kod üzerinden kontrol edildi. Geçici ortamda History testleri tekrarlandı. |
 | 15.12.2026 | 4 | ChatGPT | PR verification and merge conflict resolution | Önceki phase'lerden kalan işlerin belirlenmesi, PR #33, #35 ve #36'nın incelenmesi ve DIR dosyasındaki merge conflict'in çözülmesi istendi. | AI destekli PR incelemesi, merge sıralaması ve birleştirilmiş dokümantasyon taslağı hazırlandı. | GitHub PR durumları, code review kayıtları, CI sonuçları ve dosya farkları incelendi. PR #35 ve #33 kullanıcı tarafından merge edildi. PR #36 için conflict çözümü ve yeniden doğrulama bekleniyor. |
+| 16.12.2026 | 4 | ChatGPT | PR #36 peer review resolution and integration regression testing | Review isteklerinin incelenmesi, BUG-K4-01 dokümantasyonunun güncellenmesi ve ana uygulama için AppTest regresyon testi hazırlanması istendi. | AI tarafından önerilen test kodu, dokümantasyon metni ve doğrulama komutları kullanıldı. Test kodu gerçek Streamlit giriş noktasını çalıştıracak ve geçici SQLite veritabanı kullanacak şekilde hazırlandı. | 29 hedefli regresyon testi, 1 entegrasyon testi, 61 History testi ve 297 proje testi başarılı. History coverage %100, genel coverage %98, app.py coverage %86. XFAIL bulunmuyor. Ruff lint, Radon, Bandit medium/high ve detect-secrets kontrolleri başarılı. |
+
 
 ## Phase 4 – K4 çalışmaları
 
@@ -66,6 +68,30 @@ Reported PR verification results:
 PR #35 was approved, passed CI and was merged into main on 15 December 2026. The subsequent main CI run also passed.
 
 The previous XFAIL result is retained above as historical testing evidence, not as a current unresolved defect.
+
+### 16 December 2026 – PR #36 peer review verification
+
+The reviewer requested updated BUG-K4-01 documentation and an automated main application integration test.
+
+Both requests were addressed locally.
+
+- PR #35 inclusion verified through merge commit `e994e3a`.
+- Duplicate-function and K2 black-box regression tests: 29 passed.
+- BB08-11: PASS, no longer XFAIL.
+- Main application integration regression test: passed.
+- History tests: 61 passed.
+- History statement coverage: 100% (191/191).
+- History branch coverage: 100% (38/38).
+- Full regression suite: 297 passed, 0 XFAIL.
+- Overall combined coverage: 98%.
+- Main application combined coverage: 86%.
+- Ruff lint, Radon, Bandit medium/high severity scan and detect-secrets: passed.
+
+Compared with the main baseline at commit `6887a7c`, the measured application coverage increased from 58% to 86%, and overall combined coverage increased from 95% to 98%.
+
+The AI-generated integration test was verified through local execution. It simulates file upload while exercising the real analysis pipeline, SQLite persistence, History retrieval and comparison UI.
+
+Renewed peer review and remote CI verification remain pending.
 
 ### Integration status
 

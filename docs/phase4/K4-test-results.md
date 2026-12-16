@@ -369,3 +369,107 @@ The unquoted secret masking limitation remained XFAIL.
 
 A follow-up Request Changes review was submitted.
 Later revisions require separate verification.
+
+## 17. History Integration and Peer Review Verification
+
+Date: 2026-12-16
+
+Responsible member: K4
+
+Pull request: #36
+
+Branch: `feature/k4-history-integration`
+
+Base commit: `e994e3a`
+
+Environment: macOS, Python 3.12.16, Pytest 9.0.3
+
+### 17.1 Peer Review Feedback
+
+The reviewer requested two improvements before merging PR #36:
+
+- Update the BUG-K4-01 documentation and verify that the duplicate-function fix is included in the integration branch.
+- Add an automated regression test covering the connection between the main application, analysis saving, History and Compare.
+
+### 17.2 BUG-K4-01 Regression Verification
+
+PR #35 was incorporated into the integration branch through merge commit `e994e3a`.
+
+| Test group | Result |
+|---|---|
+| Duplicate-function regression tests | 4 passed |
+| K2 History black-box tests | 25 passed |
+| Total | 29 passed |
+| BB08-11 | PASS |
+| XFAIL | 0 |
+
+The previously expected failure is now a passing regression test.
+
+Occurrence-based matching preserves duplicate function entries. Matching may remain ambiguous when functions sharing the same name and file path are reordered between versions.
+
+### 17.3 Main Application Integration Test
+
+Test file: `tests/history/test_app_integration.py`
+
+Test function: `test_main_app_history_and_comparison`
+
+The test executes the actual Streamlit application using AppTest and an isolated temporary SQLite database.
+
+| Scenario | Expected result | Status |
+|---|---|---|
+| Main application initialization | Analysis, History and Compare tabs available | PASS |
+| First analysis | Function CC = 2 | PASS |
+| Save first analysis | Before record persisted | PASS |
+| Second analysis | Function CC = 1 | PASS |
+| Save second analysis | After record persisted | PASS |
+| New application session | Both records remain available | PASS |
+| History retrieval | Both saved records can be opened | PASS |
+| Score comparison | Correct old score, new score and delta | PASS |
+| Function comparison | Function classified as improved | PASS |
+
+Result: 1 passed in 1.34 seconds.
+
+The file uploader is simulated using monkeypatch. Analysis execution, database operations and application-level UI interactions use the actual implementation.
+
+### 17.4 Updated Regression and Coverage Results
+
+| Metric | Main baseline (6887a7c) | Integration branch with new test |
+|---|---:|---:|
+| Full regression tests | 296 passed | 297 passed |
+| History tests | 60 passed | 61 passed |
+| Overall combined coverage | 95% | 98% |
+| Main application combined coverage | 58% | 86% |
+| History statement coverage | 100% | 100% |
+| History branch coverage | 100% | 100% |
+| XFAIL | 0 | 0 |
+
+History coverage details:
+
+- Statements covered: 191/191.
+- Branches covered: 38/38.
+- Partially covered branches: 0.
+- History test duration: 4.41 seconds.
+- Full regression duration: 5.85 seconds.
+
+Coverage values are rounded as displayed by the terminal coverage report.
+
+### 17.5 Quality Gate Verification
+
+- Ruff lint: passed.
+- Radon complexity gate (CC <= 10): passed.
+- Bandit medium/high severity scan: no findings.
+- Detect-secrets: passed.
+- Overall coverage threshold: satisfied.
+- Ingest coverage threshold: satisfied.
+
+Ruff-format identified a missing final newline in the shared `models.py` file. The formatting issue was corrected without modifying application behavior. All pre-commit hooks subsequently passed, and Ruff confirmed that all 49 Python files were correctly formatted.
+
+### 17.6 Limitations and Integration Status
+
+Three third-party stevedore deprecation warnings remain.
+
+The integration test does not replace browser-based end-to-end testing or cloud deployment smoke testing.
+
+The results represent the local History integration branch with the new regression test, not the fully integrated K3 and K4 application.
+
+PR #36 remains subject to renewed peer review and CI verification before merging.
