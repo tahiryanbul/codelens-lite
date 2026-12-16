@@ -472,7 +472,7 @@ The integration test does not replace browser-based end-to-end testing or cloud 
 
 The results represent the local History integration branch with the new regression test, not the fully integrated K3 and K4 application.
 
-PPR #36 subsequently received peer approval, passed CI and was merged into main on 16 December 2026. Post-merge verification results are documented in Section 18.
+PR #36 subsequently received peer approval, passed CI and was merged into main on 16 December 2026. Post-merge verification results are documented in Section 18.
 
 ## 18. Post-Merge Verification and K4 Integration Closure
 
