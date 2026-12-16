@@ -1,10 +1,10 @@
 # CodeLens Lite – UC-07 and UC-08 Documentation
 
 **Responsible Member:** tahiryanbul  
-**GitHub Branch:** `tahir`  
+**Integration branch:** `feature/k4-history-integration`<br>
 **Modules:** `history/`  
 **Use Cases:** UC-07, UC-08  
-**Status:** Phase 1 documentation + Phase 2 draft
+**Status:** Phase 4 – integrated into the Streamlit application
 
 ---
 
@@ -18,7 +18,7 @@ The system shall allow users to save completed code analysis results and view th
 
 1. The user uploads a Python file and starts an analysis.
 2. The system completes the analysis.
-3. The system saves the analysis result in the database.
+3. The user requests a save from the report and confirms if the result is a duplicate.
 4. The system assigns a unique ID to the saved analysis.
 5. The user opens the analysis history page.
 6. The system retrieves and displays previously saved analyses.
@@ -148,19 +148,9 @@ Quality gates define the minimum quality conditions that must be satisfied befor
 | Pytest | All tests must pass | Active |
 | GitHub Actions | CI workflow must pass | Active |
 
-### Planned Quality Gates
+### Phase 4 CI configuration
 
-| Quality Gate | Target |
-|---|---|
-| Test Coverage | At least 75% |
-| Ingest Test Coverage | At least 85% |
-| Radon | Cyclomatic Complexity must not exceed 10 |
-| Bandit | No High severity findings |
-| pip-audit | No High severity dependency vulnerabilities |
-| Code Review | At least one approval before merge |
-| detect-secrets | Secret scanning on commits |
-
-**Note:** The planned checks are not all integrated into the current CI workflow yet. Ruff and Pytest are currently active. The remaining checks are planned for later integration.
+The [quality workflow](../.github/workflows/ci.yml) also checks dependency compatibility with `pip check`, enforces 75% project coverage and 85% ingest coverage, and runs Radon, Ruff C901 and the project complexity script. Bandit checks for high-severity findings. The workflow runs `pip-audit` without a severity filter.
 
 ---
 
@@ -188,12 +178,18 @@ The responsibilities of tahiryanbul are:
 - Assess risks related to database reliability and dependency vulnerabilities.
 - Align the history module's data structure with the shared team models.
 
-**Implementation Note:** These are design and planning deliverables. The actual history and comparison functionality will be implemented in the development phase.
+## 7. Phase 4 integration
 
----
+The schema proposal above records the Phase 2 design. The [History module](../codelens/history/) contains the implementation.
 
-## 7. Status
+On 9 December 2026, commit `8f947b7` connected [the main application](../codelens/app.py) to History. The **Analiz** tab passes the current analysis result to the save form. **Geçmiş** lists saved analyses and opens their details. **Karşılaştır** compares two saved results.
 
-This document combines the UC-07 and UC-08 specifications with Phase 2 planning outputs.
+See the [test report](phase4/K4-test-results.md) for rollback and regression tests and the [McCabe report](phase4/K4-mccabe.md) for complexity measurements.
 
-The acceptance criteria, proposed database schema and quality gate targets should be reviewed and agreed upon by the team before implementation.
+**Resolved defect (BUG-K4-01)** — Duplicate function names previously caused comparison entries to overwrite one another when they shared the same comparison key. This defect was corrected in [PR #35](https://github.com/tahiryanbul/codelens-lite/pull/35), which was merged into `main` in commit `0e12ab1`.
+
+The comparison implementation now distinguishes repeated function keys using occurrence-based indexing. The XFAIL marker was removed from the [BB08-11 regression test](../tests/history/test_blackbox_k2.py), and additional [duplicate-function regression tests](../tests/history/test_duplicate_functions.py) were introduced.
+
+The History integration branch incorporates this fix through merge commit `e994e3a`.
+
+**Residual limitation:** Functions sharing the same file path and name are matched by occurrence order. Reordering such functions between analyses may affect their correspondence.

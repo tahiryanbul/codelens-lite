@@ -5,6 +5,11 @@ from __future__ import annotations
 import streamlit as st
 
 from codelens.analysis import fingerprint, run_analysis
+from codelens.history.ui import (
+    render_compare,
+    render_history,
+    render_save_analysis,
+)
 from codelens.ingest import load_sources
 from codelens.ingest.errors import IngestError, UnsafeArchiveError
 from codelens.models import AnalysisResult, SourceFile
@@ -122,10 +127,21 @@ def render_analysis_section(project_name: str, sources: list[SourceFile]) -> Non
 
     if result is not None:
         render_report(result, sources)
+        st.divider()
+        render_save_analysis(result)
 
 
 st.set_page_config(page_title="CodeLens Lite", layout="wide")
 st.title("CodeLens Lite")
 st.caption("Python kod kalitesi ve güvenlik analiz aracı (kod çalıştırılmaz).")
 
-render_upload_section()
+analysis_tab, history_tab, compare_tab = st.tabs(["Analiz", "Geçmiş", "Karşılaştır"])
+
+with analysis_tab:
+    render_upload_section()
+
+with history_tab:
+    render_history()
+
+with compare_tab:
+    render_compare()
