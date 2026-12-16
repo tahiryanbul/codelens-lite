@@ -13,9 +13,7 @@ from codelens.ai.client import (
     request_suggestion,
 )
 
-GOOD = json.dumps(
-    {"suggested_code": "def f():\n    return 1", "explanation": "Sadeleştirildi."}
-)
+GOOD = json.dumps({"suggested_code": "def f():\n    return 1", "explanation": "Sadeleştirildi."})
 
 
 def fake_sender(reply):
@@ -26,9 +24,7 @@ def fake_sender(reply):
 
 
 def test_success():
-    code, explanation = request_suggestion(
-        "def f(): ...", "test-key", send=fake_sender(GOOD)
-    )
+    code, explanation = request_suggestion("def f(): ...", "test-key", send=fake_sender(GOOD))
     assert code.startswith("def f")
     assert explanation == "Sadeleştirildi."
 

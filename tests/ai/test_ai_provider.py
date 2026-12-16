@@ -108,9 +108,7 @@ def test_status_rejects_non_http_url():
 def test_send_builds_fixed_request(monkeypatch):
     seen = {}
     body = {"message": {"content": '{"suggested_code": "x", "explanation": ""}'}}
-    monkeypatch.setattr(
-        ollama.urllib.request, "urlopen", _fake_urlopen(body, seen=seen)
-    )
+    monkeypatch.setattr(ollama.urllib.request, "urlopen", _fake_urlopen(body, seen=seen))
     out = send_ollama("sys", "usr", "http://localhost:11434", model="m")
     assert out.startswith('{"suggested_code"')
     payload = json.loads(seen["req"].data)
@@ -150,18 +148,14 @@ def test_custom_ollama_url_is_used():
     def status(url, model):  # None döndürür: Ollama hazır
         seen["url"] = url
 
-    provider, _ = resolve_provider(
-        settings(OLLAMA_URL="http://192.168.1.5:11434"), status
-    )
+    provider, _ = resolve_provider(settings(OLLAMA_URL="http://192.168.1.5:11434"), status)
     assert provider.credential == "http://192.168.1.5:11434"
     assert seen["url"] == "http://192.168.1.5:11434"
 
 
 def test_forced_anthropic_with_key():
     # resolve_provider P8
-    provider, _ = resolve_provider(
-        settings(AI_PROVIDER="anthropic", ANTHROPIC_API_KEY="k"), ready
-    )
+    provider, _ = resolve_provider(settings(AI_PROVIDER="anthropic", ANTHROPIC_API_KEY="k"), ready)
     assert provider.name == "Anthropic"
 
 

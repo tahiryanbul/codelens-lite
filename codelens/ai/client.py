@@ -52,9 +52,7 @@ Reply with ONLY a JSON object, no markdown, in this form:
 {"suggested_code": "<the full refactored Python code>",
  "explanation": "<2-4 sentences in Turkish explaining what you changed and why>"}"""
 
-Sender = Callable[
-    [str, str, str], str
-]  # (system_prompt, user_message, api_key) -> ham yanıt
+Sender = Callable[[str, str, str], str]  # (system_prompt, user_message, api_key) -> ham yanıt
 
 
 class AIUnavailableError(Exception):
@@ -109,9 +107,7 @@ def parse_response(raw: str) -> tuple[str, str]:
     try:
         data = json.loads(text)
     except json.JSONDecodeError as exc:
-        raise AIRequestError(
-            "AI yanıtı beklenen biçimde değil (JSON okunamadı)."
-        ) from exc
+        raise AIRequestError("AI yanıtı beklenen biçimde değil (JSON okunamadı).") from exc
     if not isinstance(data, dict):
         raise AIRequestError("AI yanıtı beklenen biçimde değil.")
     code = data.get("suggested_code")
@@ -166,9 +162,7 @@ def _send_anthropic(system_prompt: str, user_message: str, api_key: str) -> str:
     except ImportError as exc:
         raise AIUnavailableError("anthropic kütüphanesi kurulu değil.") from exc
 
-    client = anthropic.Anthropic(
-        api_key=api_key, timeout=TIMEOUT_SECONDS, max_retries=MAX_RETRIES
-    )
+    client = anthropic.Anthropic(api_key=api_key, timeout=TIMEOUT_SECONDS, max_retries=MAX_RETRIES)
     try:
         message = client.messages.create(
             model=MODEL,
@@ -182,8 +176,6 @@ def _send_anthropic(system_prompt: str, user_message: str, api_key: str) -> str:
             f"AI {TOTAL_TIME_BUDGET_SECONDS} saniye içinde yanıt vermedi."
         ) from exc
     except anthropic.APIError as exc:
-        raise AIRequestError(
-            f"AI isteği başarısız oldu: {exc.__class__.__name__}"
-        ) from exc
+        raise AIRequestError(f"AI isteği başarısız oldu: {exc.__class__.__name__}") from exc
 
     return "".join(block.text for block in message.content if block.type == "text")

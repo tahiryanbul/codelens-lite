@@ -95,20 +95,16 @@ def fingerprint(content: str) -> str:
     return hashlib.sha256(content.encode("utf-8")).hexdigest()
 
 
-def is_current(
-    entry: dict | None, metric: FunctionMetric, source: SourceFile | None
-) -> bool:
+def is_current(entry: dict | None, metric: FunctionMetric, source: SourceFile | None) -> bool:
     """Kayıtlı öneri, seçili fonksiyona ve dosyanın şu anki içeriğine mi ait?"""
     if entry is None or source is None:
         return False
-    return entry["suggestion"].function_key == metric.key and entry[
-        "fingerprint"
-    ] == fingerprint(source.content)
+    return entry["suggestion"].function_key == metric.key and entry["fingerprint"] == fingerprint(
+        source.content
+    )
 
 
-def _find_source(
-    sources: list[SourceFile], metric: FunctionMetric
-) -> SourceFile | None:
+def _find_source(sources: list[SourceFile], metric: FunctionMetric) -> SourceFile | None:
     return next((s for s in sources if s.path == metric.file_path), None)
 
 
@@ -121,9 +117,7 @@ def _select_function(functions: list[FunctionMetric]) -> FunctionMetric:
     )
 
 
-def _run_request(
-    sources: list[SourceFile], metric: FunctionMetric, provider: Provider
-) -> None:
+def _run_request(sources: list[SourceFile], metric: FunctionMetric, provider: Provider) -> None:
     source = _find_source(sources, metric)
     if source is None:
         st.error("Fonksiyonun bulunduğu dosya bulunamadı.")
@@ -135,9 +129,7 @@ def _run_request(
 
     try:
         with st.spinner("Öneri alınıyor..."):
-            code, explanation = request_suggestion(
-                masked, provider.credential, send=provider.send
-            )
+            code, explanation = request_suggestion(masked, provider.credential, send=provider.send)
     except AIInputTooLongError as exc:
         st.warning(str(exc))
         return
@@ -176,14 +168,10 @@ def _render_suggestion(s: Suggestion) -> None:
 def _render_cc(s: Suggestion) -> None:
     result = verdict(s)
     if result == "invalid":
-        st.error(
-            "Öneri geçerli bir Python kodu değil; karmaşıklık karşılaştırması yapılmadı."
-        )
+        st.error("Öneri geçerli bir Python kodu değil; karmaşıklık karşılaştırması yapılmadı.")
         return
     if result == "missing_function":
-        st.error(
-            "Öneri, seçilen fonksiyonu içermiyor; karmaşıklık karşılaştırması yapılmadı."
-        )
+        st.error("Öneri, seçilen fonksiyonu içermiyor; karmaşıklık karşılaştırması yapılmadı.")
         return
     col1, col2 = st.columns(2)
     col1.metric("Orijinal CC", s.original_cc)

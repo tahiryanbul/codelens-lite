@@ -8,8 +8,8 @@ from codelens.ai.masking import MASK, mask_secrets
 @pytest.mark.parametrize(
     "code",
     [
-        'password = "hunter2"',
-        "API_KEY = 'abc123def'",
+        'password = "hunter2"',  # pragma: allowlist secret
+        "API_KEY = 'abc123def'",  # pragma: allowlist secret
         'db_token: str = "t0ken-value"',
         'client = Client(secret="xyz")',
         'key = "sk-ant-' + "a" * 30 + '"',
@@ -41,6 +41,7 @@ def test_key_in_sensitive_variable_counted_once():
 
 
 def test_private_key_block():
+    # pragma: allowlist nextline secret
     code = '"""-----BEGIN RSA PRIVATE KEY-----\nMIIE\n-----END RSA PRIVATE KEY-----"""'
     masked, count = mask_secrets(code)
     assert "MIIE" not in masked
@@ -55,7 +56,7 @@ def test_clean_code_unchanged():
 
 
 def test_multiple_secrets_counted():
-    code = 'password = "a1"\ntoken = "b2"\nmail = "x@y.com"\n'
+    code = 'password = "a1"\ntoken = "b2"\nmail = "x@y.com"\n'  # pragma: allowlist secret
     _, count = mask_secrets(code)
     assert count == 3
 

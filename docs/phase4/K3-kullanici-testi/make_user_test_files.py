@@ -14,7 +14,7 @@ from pathlib import Path
 # Görev 3 ve 4: karmaşık bir fonksiyon ve içinde sahte bir şifre
 NOT_HESAPLA = '''"""Öğrenci notlarını harf notuna çevirir (kullanıcı testi örneği)."""
 
-DB_PASSWORD = "ornek-sifre-123"  # sahte, test için
+DB_PASSWORD = "ornek-sifre-123"  # sahte, test için  # pragma: allowlist secret
 
 
 def harf_notu(puan, devamsizlik, odev_teslim, final_girdi):
@@ -62,11 +62,7 @@ def make_zip(entries: dict[str, str]) -> bytes:
 
 
 def main() -> None:
-    out = (
-        Path(sys.argv[1])
-        if len(sys.argv) > 1
-        else Path.home() / "Desktop" / "kullanici_testi"
-    )
+    out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.home() / "Desktop" / "kullanici_testi"
     out.mkdir(parents=True, exist_ok=True)
     (out / "not_hesapla.py").write_text(NOT_HESAPLA, encoding="utf-8")
     (out / "ogrenci_projesi.zip").write_bytes(

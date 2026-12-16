@@ -54,9 +54,7 @@ def build() -> dict[str, bytes]:
         "06_yanlis_uzanti.py.txt": VALID.encode(),
         "07_BUYUK_HARF.PY": VALID.encode(),
         "08_sozdizimi_hatali.py": b"def f(:\n    return 1\n",
-        "09_turkce_cp1254.py": "# Türkçe yorum: ğüşıöç\nisim = 'Çağrı'\n".encode(
-            "cp1254"
-        ),
+        "09_turkce_cp1254.py": "# Türkçe yorum: ğüşıöç\nisim = 'Çağrı'\n".encode("cp1254"),
         "10_null_byte.py": b"x = 1\x00\n",
         # --- UC-02: ZIP proje ---
         "11_karisik_biri_hatali.zip": make_zip(
@@ -67,14 +65,10 @@ def build() -> dict[str, bytes]:
                 "proje/notlar.txt": b"python degil",
             }
         ),
-        "12_path_traversal.zip": make_zip(
-            {"proje/a.py": VALID.encode(), "../kotu.py": b"x = 1\n"}
-        ),
+        "12_path_traversal.zip": make_zip({"proje/a.py": VALID.encode(), "../kotu.py": b"x = 1\n"}),
         "13_mutlak_yol.zip": make_zip({"/etc/kotu.py": b"x = 1\n"}),
         "14_windows_yolu.zip": make_zip({"C:\\Windows\\kotu.py": b"x = 1\n"}),
-        "15_py_yok.zip": make_zip(
-            {"belgeler/okubeni.txt": b"merhaba", "resim.png": b"\x89PNG"}
-        ),
+        "15_py_yok.zip": make_zip({"belgeler/okubeni.txt": b"merhaba", "resim.png": b"\x89PNG"}),
         "16_bozuk_rastgele.zip": os.urandom(4096),
         "17_bozuk_icerik.zip": corrupt_member_zip(),
         "18_101_py.zip": make_zip({f"p/m{i:03}.py": b"x = 1\n" for i in range(101)}),

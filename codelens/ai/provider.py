@@ -28,9 +28,7 @@ class Provider:
     send: Sender
 
 
-def resolve_provider(
-    get: GetSetting, ollama_status: StatusCheck
-) -> tuple[Provider | None, str]:
+def resolve_provider(get: GetSetting, ollama_status: StatusCheck) -> tuple[Provider | None, str]:
     """(sağlayıcı, kapalıysa nedeni) döndürür."""
     choice = (get("AI_PROVIDER") or "auto").strip().lower()
     if choice not in ("auto", "anthropic", "ollama"):
@@ -47,6 +45,4 @@ def resolve_provider(
     reason = ollama_status(url, model)
     if reason:
         return None, reason
-    return Provider(
-        f"Ollama ({model}, yerel)", url, partial(send_ollama, model=model)
-    ), ""
+    return Provider(f"Ollama ({model}, yerel)", url, partial(send_ollama, model=model)), ""

@@ -46,9 +46,7 @@ def ollama_status(base_url: str, model: str) -> str | None:
     return None
 
 
-def send_ollama(
-    system_prompt: str, user_message: str, base_url: str, *, model: str
-) -> str:
+def send_ollama(system_prompt: str, user_message: str, base_url: str, *, model: str) -> str:
     """client.Sender imzasına uyar; üçüncü parametre anahtar yerine sunucu adresidir."""
     payload = {
         "model": model,

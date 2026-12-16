@@ -77,9 +77,7 @@ def verdict(suggestion: Suggestion) -> Verdict:
         return "invalid"
     # İnceleme sırasında bulundu: fonksiyonu hiç içermeyen bir öneri CC=1 ölçülüp
     # "azaldı" sayılıyordu. Önce seçilen fonksiyonun öneride var olduğu doğrulanır.
-    if not defines_function(
-        suggestion.suggested_code, function_name(suggestion.function_key)
-    ):
+    if not defines_function(suggestion.suggested_code, function_name(suggestion.function_key)):
         return "missing_function"
     if suggestion.suggested_cc < suggestion.original_cc:
         return "reduced"
