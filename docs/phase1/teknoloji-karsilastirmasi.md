@@ -68,7 +68,8 @@ seçenekleri deployment aşamasında değerlendirilecek.
 
 | İhtiyaç      | Seçilen       | Alternatif              | Gerekçe                                                                            |
 | -------------- | -------------- | ----------------------- | ----------------------------------------------------------------------------------- |
-| Lint ve format | Ruff           | Flake8 + isort + Black  | Tek araç, çok hızlı; CC ≤ 10 kuralını (C90) da kontrol ediyor                |
+| Lint ve format | Ruff           | Flake8 + isort + Black  | Tek araç, çok hızlı; lint ve format kontrolü CI'da her PR'da çalışıyor           |
+| CC ≤ 10 gate   | Radon          | Ruff C901, mccabe       | CI'daki asıl CC ≤ 10 kontrolü Radon üzerinden (`scripts/check_complexity.py`); Ruff C901 ek kontrol |
 | Test           | PyTest         | unittest                | Daha az kod, `parametrize` ile CC örneklerini tek testte denemek kolay           |
 | Kapsam         | pytest-cov     | coverage.py (doğrudan) | PyTest ile tek komutta çalışıyor, CI gate'ine kolay bağlanıyor                |
 | Grafik         | Altair         | Plotly, Matplotlib      | Streamlit ile birlikte geliyor (ek bağımlılık yok), üzerine gelince değer gösteriyor |
@@ -77,8 +78,9 @@ seçenekleri deployment aşamasında değerlendirilecek.
 ## Phase 3'te verilen kararlar
 
 - Bandit'in çağrılma biçimi: ADR-002 (K2). Python API + geçici klasör seçildi; subprocess kullanılmıyor.
-- AI sağlayıcısı: ADR-003 (K3). Varsayılan Anthropic API; sağlayıcıya özgü kod tek fonksiyonda izole edildi.
-  Sonradan yerel model olarak Ollama desteği de eklendi.
+- AI sağlayıcısı: ADR-003 (K3). Phase 3'te Anthropic API seçildi; sonradan Ollama desteği eklendi. Son hali: varsayılan
+  `AI_PROVIDER = auto`. Bu modda API anahtarı tanımlıysa Anthropic, değilse yerelde çalışan Ollama kullanılıyor;
+  ikisi de yoksa özellik kapalı. `AI_PROVIDER` ile sağlayıcı elle de seçilebiliyor.
 
 ## Phase 1 sonrası değişiklikler
 
@@ -86,4 +88,4 @@ seçenekleri deployment aşamasında değerlendirilecek.
 | --- | --- | --- | --- |
 | Grafik kütüphanesi | Plotly | Altair | Streamlit ile birlikte geliyor; ek bağımlılık ve sürüm yönetimi gerekmedi |
 | Bandit entegrasyonu | Açık karar | Python API + geçici klasör (ADR-002) | Subprocess kullanmadan, kullanıcı dosya adını diske yazmadan tarama |
-| AI sağlayıcısı | Açık karar | Anthropic API, ek olarak Ollama (ADR-003) | Ücretsiz/yerel seçenek ihtiyacı |
+| AI sağlayıcısı | Açık karar | `auto` modu: anahtar varsa Anthropic, yoksa Ollama (ADR-003) | API anahtarı olmadan da çalışabilen, ücretsiz ve yerel seçenek ihtiyacı |
