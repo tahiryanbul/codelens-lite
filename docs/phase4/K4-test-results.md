@@ -129,7 +129,7 @@ https://github.com/tahiryanbul/codelens-lite/issues/27
 
 Status:
 Fixed and verified in the development branch.
-Integrated into main through PR #18. Issue closure has not yet been confirmed.
+Integrated into main through PR #18. GitHub Issue #27 was confirmed closed on 16 December 2026.
 
 This defect demonstrates that 100% code coverage
 does not guarantee defect-free software.
@@ -472,4 +472,73 @@ The integration test does not replace browser-based end-to-end testing or cloud 
 
 The results represent the local History integration branch with the new regression test, not the fully integrated K3 and K4 application.
 
-PR #36 remains subject to renewed peer review and CI verification before merging.
+PPR #36 subsequently received peer approval, passed CI and was merged into main on 16 December 2026. Post-merge verification results are documented in Section 18.
+
+## 18. Post-Merge Verification and K4 Integration Closure
+
+Date: 2026-12-16
+
+Responsible member: K4
+
+Pull request: [PR #36](https://github.com/tahiryanbul/codelens-lite/pull/36)
+
+Approved commit: `d7f35b9`
+
+Merge commit: `cdeccac`
+
+Target branch: `main`
+
+### 18.1 Merge Verification
+
+- Peer review: approved.
+- Pre-merge GitHub Actions quality job: passed.
+- Merge conflicts: none.
+- Pull request status: merged.
+- Post-merge GitHub Actions quality job: passed.
+
+### 18.2 Post-Merge Regression Results
+
+Command:
+
+`python -m pytest -q --cov=codelens --cov-branch --cov-report=term-missing -rxX`
+
+| Metric | Result |
+|---|---:|
+| Passed tests | 297 |
+| Failed tests | 0 |
+| XFAIL | 0 |
+| Warnings | 3 |
+| Test duration | 6.15 seconds |
+| Overall combined coverage | 98% |
+| Main application combined coverage | 86% |
+| History statement coverage | 100% |
+| History branch coverage | 100% |
+| Ingest coverage | 100% |
+
+The post-merge regression results confirmed that the measured quality levels were preserved after integration into main.
+
+### 18.3 K4 Integration Status
+
+The implementation and integration of UC-07 and UC-08 into the main application are complete.
+
+Both BUG-K4-01 and BUG-K4-02 have been addressed and their fixes are included in main.
+
+GitHub Issue #27 was confirmed closed. Dependency security Issue #32 was also closed following successful dependency compatibility and vulnerability checks.
+
+### 18.4 Remaining Project-Level Activities
+
+- Complete K3 integration.
+- Perform full-system regression testing.
+- Repeat final quality and dependency security checks.
+- Deploy the integrated application to Streamlit Community Cloud.
+- Perform live smoke testing.
+
+### 18.5 Limitations
+
+Three third-party stevedore deprecation warnings remain.
+
+The reported coverage values are rounded combined coverage measurements.
+
+These results establish the verified K4 integration baseline. They do not represent the final system including K3.
+
+Cloud deployment and live smoke testing have not yet been completed.

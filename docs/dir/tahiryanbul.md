@@ -26,7 +26,7 @@
 | 15.12.2026 | 4 | Codex | K4 dokümantasyonu ve test doğrulaması | Phase 4 çalışmalarının belgelenmesi ve GitHub bağlantısının paylaşılması istendi. | Codex, commit geçmişini ve test raporlarını inceleyerek bu kaydı ve UC-07/08 belgesini güncelledi. | Ana uygulama bağlantıları kod üzerinden kontrol edildi. Geçici ortamda History testleri tekrarlandı. |
 | 15.12.2026 | 4 | ChatGPT | PR verification and merge conflict resolution | Önceki phase'lerden kalan işlerin belirlenmesi, PR #33, #35 ve #36'nın incelenmesi ve DIR dosyasındaki merge conflict'in çözülmesi istendi. | AI destekli PR incelemesi, merge sıralaması ve birleştirilmiş dokümantasyon taslağı hazırlandı. | GitHub PR durumları, code review kayıtları, CI sonuçları ve dosya farkları incelendi. PR #35 ve #33 kullanıcı tarafından merge edildi. PR #36 için conflict çözümü ve yeniden doğrulama bekleniyor. |
 | 16.12.2026 | 4 | ChatGPT | PR #36 peer review resolution and integration regression testing | Review isteklerinin incelenmesi, BUG-K4-01 dokümantasyonunun güncellenmesi ve ana uygulama için AppTest regresyon testi hazırlanması istendi. | AI tarafından önerilen test kodu, dokümantasyon metni ve doğrulama komutları kullanıldı. Test kodu gerçek Streamlit giriş noktasını çalıştıracak ve geçici SQLite veritabanı kullanacak şekilde hazırlandı. | 29 hedefli regresyon testi, 1 entegrasyon testi, 61 History testi ve 297 proje testi başarılı. History coverage %100, genel coverage %98, app.py coverage %86. XFAIL bulunmuyor. Ruff lint, Radon, Bandit medium/high ve detect-secrets kontrolleri başarılı. |
-
+| 16.12.2026 | 5 | ChatGPT | Post-merge verification and documentation closure | PR #36 merge durumunun, CI sonuçlarının ve önceki phase belgelerinin güncelliğinin kontrol edilmesi istendi. | AI destekli GitHub incelemesi ve dokümantasyon güncelleme taslakları kullanıldı. | PR #36 onayı, cdeccac merge commit'i ve başarılı GitHub Actions quality job doğrulandı. Kullanıcının yerel test çıktısında 297 başarılı test, %98 genel coverage ve %100 History coverage görüldü. |
 
 ## Phase 4 – K4 çalışmaları
 
@@ -91,14 +91,20 @@ Compared with the main baseline at commit `6887a7c`, the measured application co
 
 The AI-generated integration test was verified through local execution. It simulates file upload while exercising the real analysis pipeline, SQLite persistence, History retrieval and comparison UI.
 
-Renewed peer review and remote CI verification remain pending.
+The reviewer approved commit `d7f35b9`, and the remote CI quality job passed. PR #36 was merged into main on 16 December 2026 through merge commit `cdeccac`. Post-merge CI and local regression testing also passed.
 
 ### Integration status
 
 - PR #18: merged.
 - PR #35: merged.
 - PR #33: merged.
-- PR #36: History integration implemented in its feature branch; merge and renewed verification pending.
+- PR #36: approved, CI passed and merged into main on 16 December 2026 (`cdeccac`).
+- K4 History and Compare integration: completed.
+- Post-merge regression verification: 297 passed, 0 XFAIL.
+- Post-merge overall combined coverage: 98%.
+- History statement and branch coverage: 100%.
+- Main application combined coverage: 86%.
+- Post-merge GitHub Actions quality job: passed.
 - Full K3 and K4 application integration: pending.
 - Cloud deployment and live smoke testing: pending.
 

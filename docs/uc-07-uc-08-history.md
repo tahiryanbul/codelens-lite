@@ -193,3 +193,35 @@ The comparison implementation now distinguishes repeated function keys using occ
 The History integration branch incorporates this fix through merge commit `e994e3a`.
 
 **Residual limitation:** Functions sharing the same file path and name are matched by occurrence order. Reordering such functions between analyses may affect their correspondence.
+
+## 8. Final K4 Integration Status
+
+On 16 December 2026, [PR #36](https://github.com/tahiryanbul/codelens-lite/pull/36) was approved and merged into main through commit `cdeccac`.
+
+The main application now includes the integrated UC-07 and UC-08 functionality:
+
+- Saving actual analysis results to SQLite.
+- Listing previously saved analyses.
+- Opening saved analysis reports.
+- Comparing two historical analysis results.
+- Displaying changes in quality scores, function complexity and security findings.
+
+The main application integration regression test verifies analysis execution, SQLite persistence, History retrieval and comparison behavior.
+
+Post-merge verification results:
+
+| Metric | Result |
+|---|---|
+| Full regression suite | 297 passed |
+| XFAIL | 0 |
+| History statement coverage | 100% |
+| History branch coverage | 100% |
+| Overall combined coverage | 98% |
+| Main application combined coverage | 86% |
+| GitHub Actions quality job | PASS |
+
+The K4 implementation and main application integration are complete.
+
+Full-system verification following K3 integration, cloud deployment and live smoke testing remain pending.
+
+Detailed verification evidence is available in the [Phase 4 test report](phase4/K4-test-results.md).
