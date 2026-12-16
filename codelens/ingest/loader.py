@@ -208,6 +208,13 @@ def _check_declared_limits(py_infos: list[zipfile.ZipInfo]) -> None:
         )
 
 
+def _check_unique_python_paths(py_infos: list[zipfile.ZipInfo]) -> None:
+    """Aynı normalize yola sahip Python kaynaklarının birlikte analizini engeller."""
+    paths = {PurePosixPath(info.filename.replace("\\", "/")) for info in py_infos}
+    if len(paths) != len(py_infos):
+        raise IngestError("ZIP içinde aynı yola sahip birden fazla Python dosyası var.")
+
+
 def _validate_entries(zf: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
     """Hiçbir şey açmadan tüm girdileri denetler; analiz edilecek .py girdilerini döndürür.
 
@@ -223,6 +230,7 @@ def _validate_entries(zf: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
         _check_not_encrypted(info)
     py_infos = [info for info in infos if _is_python_entry(info)]
     _check_declared_limits(py_infos)
+    _check_unique_python_paths(py_infos)
     return py_infos
 
 
