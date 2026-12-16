@@ -68,7 +68,7 @@ seçenekleri deployment aşamasında değerlendirilecek.
 
 | İhtiyaç      | Seçilen       | Alternatif              | Gerekçe                                                                            |
 | -------------- | -------------- | ----------------------- | ----------------------------------------------------------------------------------- |
-| Lint ve format | Ruff           | Flake8 + isort + Black  | Tek araç, çok hızlı; lint ve format kontrolü CI'da her PR'da çalışıyor           |
+| Lint ve format | Ruff           | Flake8 + isort + Black  | Tek araç, çok hızlı; lint (`ruff check`) CI'da her PR'da, format (`ruff format`) pre-commit'te çalışıyor           |
 | CC ≤ 10 gate   | Radon          | Ruff C901, mccabe       | CI'daki asıl CC ≤ 10 kontrolü Radon üzerinden (`scripts/check_complexity.py`); Ruff C901 ek kontrol |
 | Test           | PyTest         | unittest                | Daha az kod, `parametrize` ile CC örneklerini tek testte denemek kolay           |
 | Kapsam         | pytest-cov     | coverage.py (doğrudan) | PyTest ile tek komutta çalışıyor, CI gate'ine kolay bağlanıyor                |
