@@ -103,6 +103,24 @@ def test_zip_without_py_returns_empty_list():
     assert _validate_entries(zf) == []
 
 
+@pytest.mark.parametrize("name", ["pkg/a.py", "./pkg/a.py", "pkg\\a.py"])
+def test_duplicate_python_paths_are_rejected_before_reading(name, monkeypatch):
+    with open_zip({"pkg/a.py": "x = 1"}) as zf:
+        entries = [*zf.infolist(), zipfile.ZipInfo(name)]
+        monkeypatch.setattr(zf, "infolist", lambda: entries)
+
+        with pytest.raises(IngestError, match="aynı yola"):
+            _validate_entries(zf)
+
+
+def test_same_python_basename_in_different_directories_is_accepted():
+    with open_zip({"first/a.py": "x = 1", "second/a.py": "x = 2"}) as zf:
+        assert [info.filename for info in _validate_entries(zf)] == [
+            "first/a.py",
+            "second/a.py",
+        ]
+
+
 # AC-02.5 sayı limitleri
 def test_100_py_files_are_accepted():
     zf = open_zip({f"m{i}.py": "x = 1" for i in range(limits.MAX_PY_FILES)})
