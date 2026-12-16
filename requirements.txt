@@ -2,4 +2,5 @@ streamlit==1.68.0
 radon==6.0.1
 bandit==1.9.4
 charset-normalizer==3.5.2
+anthropic==2.18.0
 pillow==13.0.0

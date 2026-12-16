@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
+from codelens.ai.ui import render_ai_panel
 from codelens.analysis import fingerprint, run_analysis
 from codelens.history.ui import (
     render_compare,
@@ -129,6 +130,14 @@ def render_analysis_section(project_name: str, sources: list[SourceFile]) -> Non
         render_report(result, sources)
         st.divider()
         render_save_analysis(result)
+        render_ai_section(sources, result)
+
+
+def render_ai_section(sources: list[SourceFile], result: AnalysisResult) -> None:
+    """UC-05 / UC-06: K2'nin analiz sonucundaki fonksiyonlar için AI önerisi (K3)."""
+    st.divider()
+    valid = [source for source in sources if source.is_valid]
+    render_ai_panel(valid, result.functions)
 
 
 st.set_page_config(page_title="CodeLens Lite", layout="wide")
