@@ -59,16 +59,16 @@ Tablonun tamamı `docs/phase2/K1-stride.md` dosyasındadır. Phase 4'te R10 (boz
 
 ## C. Bölüm 5 için K1 test sonuçları (≈½ sayfa)
 
-Ölçümler 09.12.2026 tarihinde `1b955f1` tabanlı K1 çalışma kopyasında Python 3.12.5 ile yeniden alındı. Tüm depoda 121 test geçti ve Ruff hata raporlamadı. Birleşmiş sürümde ve canlı ortamda regresyon ayrıca kaydedilecek.
+Ölçümler 09.12.2026 tarihinde K1 ve README PR'larının birleştiği `main` commit'i `732784d` üzerinde Python 3.12.5 ile yeniden alındı. Tüm depoda 123 test geçti ve Ruff hata raporlamadı. Streamlit AppTest ile geçerli Python, sözdizimi hatalı Python, karışık ZIP ve geçersiz ZIP için beklenen arayüz davranışı doğrulandı. Testler yükleyiciden gelen veriyi taklit etti. Canlı ortam regresyonu ekip entegrasyonu ve dağıtım sonrası yapılacak.
 
 | Ölçüt | Sonuç |
 |---|---|
-| Test sayısı (`tests/ingest`) | 117 |
+| Test sayısı (`tests/ingest`) | 119 |
 | Satır / dal kapsamı | %100 / %100 (hedef: ≥ %85) |
 | Fonksiyon başına en yüksek CC | 6 (hedef: ≤ 10) |
 | Ortalama CC (Radon) | 2,65 (A) |
 | Bandit | 0 bulgu (hedef: 0 High) |
-| Bulunan / K1 dalında düzeltmesi bulunan hata | 3 / 3 |
+| K1 hata kayıtları (bulunan / kapatılan / açık) | 4 / 3 / 1 ([Issue #29](https://github.com/tahiryanbul/codelens-lite/issues/29)) |
 
 Yöntem: En karmaşık iki fonksiyon (`_check_declared_limits`, CC = 6; `_validate_entries`, CC = 5) için akış grafiği çizilip V(G) = E − N + 2 ile elle hesaplandı ve Radon ile karşılaştırıldı (sonuçlar aynı). Her fonksiyonun temel yolları testlerle çalıştırıldı; her ikisinde de bir temel yolun mantıksal olarak uygulanamadığı görüldü. Kötü niyetli ZIP seti (path traversal, symlink, şifreli ZIP, zip bomb, bozuk içerik, iç içe ZIP) bellekte üretilen sahte arşivlerle test edildi.
 
@@ -89,7 +89,7 @@ Güvenliği tasarım aşamasında düşünmek (STRIDE tablosu, kabul kriterleri,
 | Adım | Yüklenecek dosya | Beklenen sonuç | Anlatılacak nokta |
 |---|---|---|---|
 | 1 | `1_gecerli.py` | "1 geçerli dosya yüklendi", "Analiz et" aktif | UC-01 ana akış; kod çalıştırılmaz, yalnızca `ast.parse` |
-| 2 | `2_sozdizimi_hatali.py` | "Satır 1: invalid syntax" hatası | Hata satır numarasıyla gösterilir |
+| 2 | `2_sozdizimi_hatali.py` | Satır numarası, Türkçe sözdizimi hatası açıklaması ve Python'un ayrıntılı tanısı gösterilir | Kullanıcı hatalı satırı bulabilir |
 | 3 | `3_proje.zip` | 2 geçerli dosya, 1 sorunlu dosya uyarısı (`proje/bozuk.py`) | UC-02: sorunlu dosya reddedilmez, işaretlenir |
 | 4 | `4_path_traversal.zip` | Güvenlik uyarısı, ZIP tamamen reddedilir | Path traversal (STRIDE R1) |
 | 5 | `5_zip_bomb_benzeri.zip` | "her .py dosyası en fazla 1 MB olabilir" hatası | Küçük ZIP, büyük açılmış veri (R2) |
@@ -103,8 +103,9 @@ Konuşma akışı: yükle → doğrula → (ekip akışında) analiz et → öne
 ---
 
 ## F. Rapor teslimi öncesi K1 kontrol listesi
-- [ ] README'de `python -m streamlit run codelens/app.py` komutu var; temiz bir klasörde denendi
-- [ ] Issue #23 ve #24'ün durumu, BUG-03 Issue numarası ve PR #25'in birleştirme durumu teyit edildi, ekran görüntüleri alındı
+- [x] README komutları temiz Windows/Python 3.12 ortamında doğrulandı. Bağımlılıklar kuruldu, 123 test geçti ve Streamlit sağlık kontrolü başarılı oldu.
+- [x] Issue #23, #24, #26 ve PR #25'in birleştirme durumu GitHub üzerinden doğrulandı
+- [ ] Rapor ekine hata kayıtları ve inceleme ekran görüntüleri eklendi
 - [ ] `docs/dir/aysenur.md` güncel (Phase 4)
 - [ ] `docs/diagrams/guvenli-yukleme-sequence.png` rapora eklendi
 - [ ] STRIDE tablosuna diğer üç kişi kendi risklerini ekledi
@@ -113,12 +114,14 @@ Konuşma akışı: yükle → doğrula → (ekip akışında) analiz et → öne
 
 ## G. K1 → K3 black-box test kaydı
 
-K1 adına test eden ChatGPT (Codex), 09.12.2026. Ortam PR #20, commit `ebd4159`, Streamlit AppTest. Sentetik kaynaklar AI paneline verildi ve sağlayıcı göndericisi taklit edildi. Test kapsamı AI paneli ve gönderim sınırıdır. Dosya yükleme ekranı ve canlı sağlayıcı birleşmiş sürümde ayrıca doğrulanacak.
+K3'ün K1'e ilettiği karşı test sonucuna göre UC-01/02 için 23 senaryonun tamamı geçti ve BZIP2 hata davranışı arayüzden doğrulandı. K3'ün önerisi üzerine sözdizimi hatalarına Türkçe açıklama eklendi.
+
+K1 adına test eden ChatGPT (Codex), 09.12.2026. Ortam PR #20, ilk test `ebd4159`, BB-K3-02 tekrarı `7976672`, Streamlit AppTest. Sentetik kaynaklar AI paneline verildi ve sağlayıcı göndericisi taklit edildi. Test kapsamı AI paneli ve gönderim sınırıdır. Dosya yükleme ekranı ve canlı sağlayıcı birleşmiş sürümde ayrıca doğrulanacak.
 
 | ID | UC | Girdi ve işlem | Beklenen sonuç | Sonuç ve kanıt |
 |---|---|---|---|---|
 | BB-K3-01 | UC-05 | Fonksiyon içermeyen geçerli bir Python kaynağı ver | Öneri alınamadığı açıklanır | Geçti. Bilgi mesajı gösterildi, öneri düğmesi görünmedi. |
-| BB-K3-02 | UC-05 | 502 satırlık geçerli bir fonksiyon için öneri iste | K3 ile kararlaştırılan uzunluk davranışı uygulanır ve arayüz kullanılabilir kalır | Gözlem. Girdi taklit göndericiye ulaştı, arayüz öneriyle birlikte CC 1 → 1 gösterdi. Kabul sınırı teyit bekliyor. |
+| BB-K3-02 | UC-05 | 199, 200, 201 ve 502 satırlık geçerli fonksiyonları seç | 200 satıra kadar öneri istenebilir. 201 ve üzeri için uzunluk uyarısı gösterilir, düğme devre dışı kalır ve sağlayıcı çağrılmaz. | Geçti (`7976672`). 199 ve 200 satırda düğme etkindi, tıklama başına bir çağrı yapıldı. 201 ve 502 satırda uyarı gösterildi, düğme devre dışıydı ve çağrı sayısı sıfırdı. |
 | BB-K3-03 | UC-05 | Yalnızca sahte anahtar içeren bir fonksiyon için taklit API ortamında öneri iste | Ekran maskeleme sayısını gösterir ve istekteki sahte anahtar maskelenir | Geçti. Ekran 1 öğenin maskelendiğini bildirdi. Taklit göndericiye ulaşan metinde maske vardı ve sahte değer bulunmadı. |
 | BB-K3-04 | UC-06 | Taklit API'den daha düşük CC'li geçerli bir öneri al | İki kod, fark görünümü, CC değerleri ve CC farkı gösterilir | Geçti. Orijinal CC 2, öneri CC 1, fark −1. İki kod ve fark görünümü doğrulandı. |
 | BB-K3-05 | UC-06 | Taklit API'den sözdizimi geçersiz bir öneri al | Uyarı gösterilir ve CC karşılaştırması yapılmaz | Geçti. Geçersiz Python uyarısı gösterildi ve CC kartları görünmedi. |

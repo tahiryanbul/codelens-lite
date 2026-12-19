@@ -144,7 +144,7 @@ Komut: `pytest --cov=codelens/ingest --cov-branch --cov-report=term-missing`
 
 | | Phase 3 sonu | Phase 4 (şimdi) |
 |---|---|---|
-| Test sayısı (`tests/ingest`) | 77 | 117 |
+| Test sayısı (`tests/ingest`) | 77 | 119 |
 | Satır kapsamı | %97 (4 satır eksik) | %100 |
 | Dal (branch) kapsamı | 40 dalın 2'si kısmi | 42 dalın tamamı |
 

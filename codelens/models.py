@@ -101,4 +101,4 @@ class Suggestion:
     explanation: str
     masked_count: int
     original_cc: int
-    # suggested_cc: int | None  # öneri geçersiz Python ise None
+    suggested_cc: int | None  # öneri geçersiz Python ise None
