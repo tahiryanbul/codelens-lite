@@ -525,13 +525,16 @@ Both BUG-K4-01 and BUG-K4-02 have been addressed and their fixes are included in
 
 GitHub Issue #27 was confirmed closed. Dependency security Issue #32 was also closed following successful dependency compatibility and vulnerability checks.
 
-### 18.4 Remaining Project-Level Activities
+### 18.4 Project-Level Activity Status
 
-- Complete K3 integration.
-- Perform full-system regression testing.
-- Repeat final quality and dependency security checks.
-- Deploy the integrated application to Streamlit Community Cloud.
-- Perform live smoke testing.
+- K3 integration: completed through PR #20.
+- Full-system regression testing: completed on 17 December 2026.
+- Final quality and dependency security checks: passed.
+- Final project presentation: completed on 17 December 2026.
+- Streamlit Community Cloud deployment: verification pending.
+- Cloud-specific smoke testing: verification pending.
+
+The final integrated system verification results are documented in Section 19.
 
 ### 18.5 Limitations
 
@@ -541,4 +544,97 @@ The reported coverage values are rounded combined coverage measurements.
 
 These results establish the verified K4 integration baseline. They do not represent the final system including K3.
 
-Cloud deployment and live smoke testing have not yet been completed.
+Cloud deployment and cloud-specific smoke testing remain to be verified.
+
+## 19. Final Integrated System Verification
+
+**Verification date:** 17 December 2026
+
+**Verified commit:** `7e10752`
+
+**Environment:** Python 3.12.16, macOS
+
+**Branch:** Detached worktree based on the final main revision at the time of testing.
+
+### 19.1 Integration Status
+
+The final integrated system includes the functionality of all four project members.
+
+- PR #35: duplicate-function comparison defect resolved.
+- PR #36: History and Compare integrated into the main application.
+- PR #20: AI suggestion functionality integrated.
+- PR #42: duplicate ZIP path validation defect resolved.
+
+### 19.2 Final Regression and Coverage Results
+
+Command:
+
+`python -m pytest -q --cov=codelens --cov-branch --cov-report=term-missing -rxX`
+
+| Metric | Result |
+|---|---:|
+| Passed tests | 387 |
+| Failed tests | 0 |
+| XFAIL | 0 |
+| Warnings | 3 |
+| Test duration | 14.39 seconds |
+| Total statements | 1097 |
+| Missed statements | 65 |
+| Total branches | 228 |
+| Partial branches | 10 |
+| Overall combined coverage | 93% |
+| History statement coverage | 100% |
+| History branch coverage | 100% |
+| Ingest combined coverage | 100% |
+| Main application combined coverage | 87% |
+| AI UI combined coverage | 46% |
+
+### 19.3 Final Quality Gate Results
+
+| Quality check | Result |
+|---|---|
+| Ruff lint | PASS |
+| Ruff format | PASS – 66 files already formatted |
+| Complexity quality gate | PASS – CC ≤ 10 |
+| Radon analysed blocks | 133 |
+| Average cyclomatic complexity | 2.70 (Rank A) |
+| Maximum cyclomatic complexity | 9 |
+| Bandit medium/high severity scan | No findings |
+| Production dependency audit | No known vulnerabilities found |
+| Development dependency audit | No known vulnerabilities found |
+| Pip dependency compatibility | PASS |
+| Pre-commit Ruff check | PASS |
+| Pre-commit Ruff format | PASS |
+| Pre-commit detect-secrets | PASS |
+
+The local Bandit verification used `bandit -r codelens -ll`, covering medium- and high-severity findings. The GitHub Actions workflow uses `-lll`, covering high-severity findings.
+
+### 19.4 Comparison of Verification Baselines
+
+| Metric | K4 integration baseline (`cdeccac`) | Final integrated system (`7e10752`) |
+|---|---:|---:|
+| Passed tests | 297 | 387 |
+| Failed tests | 0 | 0 |
+| XFAIL | 0 | 0 |
+| Overall combined coverage | 98% | 93% |
+| History coverage | 100% | 100% |
+| Main application coverage | 86% | 87% |
+
+The overall coverage percentages refer to different codebases. The final integrated system includes additional AI functionality and has a larger coverage denominator. The decrease in overall coverage does not establish a regression in the History module, which retains 100% statement and branch coverage.
+
+### 19.5 Remaining Limitations
+
+- Three third-party stevedore deprecation warnings remain.
+- AI UI combined coverage is 46%.
+- AI requests are subject to a 20-second timeout and a 200-line function input limit.
+- Automated coverage and static analysis results do not guarantee the absence of defects.
+- Dependency audit results reflect known vulnerabilities at the time of scanning.
+- Cloud deployment and cloud-specific smoke testing remain to be verified.
+
+### 19.6 Documentation Closure
+
+PR #39 was merged into main on 19 December 2026 through commit `6ec6632`.
+
+The post-merge GitHub Actions CI run completed successfully.
+
+The final local verification measurements above refer to commit `7e10752`. A separate final submission verification will be performed after the remaining documentation activities are completed.

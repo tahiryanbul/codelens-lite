@@ -105,8 +105,45 @@ The reviewer approved commit `d7f35b9`, and the remote CI quality job passed. PR
 - History statement and branch coverage: 100%.
 - Main application combined coverage: 86%.
 - Post-merge GitHub Actions quality job: passed.
-- Full K3 and K4 application integration: pending.
+- Full K3 and K4 application integration: completed.
+- PR #20 (K3 AI integration): merged.
+- PR #42 (duplicate ZIP path validation): merged.
+- PR #39 (K4 documentation closure): merged.
+- Final documentation merge commit: `6ec6632`.
+- Post-merge GitHub Actions CI: passed.
 - Cloud deployment and live smoke testing: pending.
+
+### 17 December 2026 – Final Integrated System Verification
+
+The final integrated system was verified locally at commit `7e10752` using Python 3.12.16 on macOS.
+
+The verification included the complete regression suite, combined statement and branch coverage, static analysis, dependency auditing and pre-commit checks.
+
+| Metric | Result |
+|---|---|
+| Passed tests | 387 |
+| Failed tests | 0 |
+| XFAIL | 0 |
+| Warnings | 3 |
+| Overall combined coverage | 93% |
+| History statement and branch coverage | 100% |
+| Ingest coverage | 100% |
+| Main application combined coverage | 87% |
+| AI UI combined coverage | 46% |
+| Average cyclomatic complexity | 2.70 |
+| Maximum cyclomatic complexity | 9 |
+| Ruff lint and format | PASS |
+| Complexity quality gate | PASS |
+| Bandit medium/high severity scan | No findings |
+| Dependency vulnerability audit | No known vulnerabilities found |
+| Dependency compatibility | PASS |
+| Pre-commit checks | PASS |
+
+The final integrated application was demonstrated during the project presentation on 17 December 2026.
+
+The previously reported K4 integration baseline of 297 passing tests and 98% overall combined coverage is retained as historical evidence. The final system includes additional AI functionality and therefore has a different coverage denominator.
+
+On 19 December 2026, PR #39 was merged into main through commit `6ec6632`. The subsequent GitHub Actions CI run completed successfully.
 
 ## Limitations
 
@@ -119,6 +156,8 @@ The reviewer approved commit `d7f35b9`, and the remote CI quality job passed. PR
 - K3 review identified residual masking and timeout verification limitations at the reviewed revision.
 - BUG-K4-01 is fixed, but matching repeated function names by source order may become ambiguous if their relative order changes between versions.
 - Historical coverage and regression results refer to different commits and test environments. They do not represent a single final integrated system measurement.
-- Full application integration, cloud deployment and live smoke testing remain pending.
+- Full application integration is complete. Cloud deployment and cloud-specific smoke testing remain to be verified.
+- Automated AI UI coverage remains at 46%, representing an area for future test improvement.
+- The AI module retains a 20-second request timeout and a 200-line function input limit. Longer or more complex requests may not produce suggestions within the configured limits.
 - Exact historical AI model versions were not recorded.
 - Formal D, I, R scores and DIR bands remain pending until the official grading guide is available.

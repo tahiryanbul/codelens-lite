@@ -222,6 +222,46 @@ Post-merge verification results:
 
 The K4 implementation and main application integration are complete.
 
-Full-system verification following K3 integration, cloud deployment and live smoke testing remain pending.
+Full-system verification following K3 integration was completed on 17 December 2026. Cloud deployment and cloud-specific smoke testing remain to be verified.
 
 Detailed verification evidence is available in the [Phase 4 test report](phase4/K4-test-results.md).
+
+## 9. Final Integrated System Verification
+
+Following the integration of K3 through PR #20 and the duplicate ZIP path validation fix through PR #42, the complete application was verified on 17 December 2026 at commit `7e10752`.
+
+| Metric | Final result |
+|---|---:|
+| Full regression suite | 387 passed |
+| Failed tests | 0 |
+| XFAIL | 0 |
+| History statement coverage | 100% |
+| History branch coverage | 100% |
+| Overall combined coverage | 93% |
+| Main application combined coverage | 87% |
+| Complexity quality gate | PASS |
+| Dependency vulnerability audit | No known vulnerabilities found |
+
+The History and Compare functionality was also exercised during local manual smoke testing, including:
+
+- Saving analysis results to SQLite.
+- Listing and opening previously saved analyses.
+- Detecting duplicate analysis fingerprints.
+- Comparing quality scores between two versions.
+- Comparing function-level cyclomatic complexity.
+- Comparing security findings by severity.
+
+The final integrated application was demonstrated during the project presentation on 17 December 2026.
+
+PR #39 was merged into main on 19 December 2026 through commit `6ec6632`, and the subsequent GitHub Actions CI run passed.
+
+UC-07 and UC-08 implementation and integration are complete.
+
+### 9.1 Residual Limitations
+
+- Repeated function names are matched by occurrence order, which may introduce ambiguity when their relative order changes.
+- SQLite persistence across cloud application restarts or redeployments is not guaranteed.
+- Full automated coverage does not guarantee exhaustive verification of all possible inputs.
+- Cloud deployment and cloud-specific smoke testing remain to be verified.
+
+Detailed final verification evidence is available in [K4 Test Results, Section 19](phase4/K4-test-results.md).
