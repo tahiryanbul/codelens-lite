@@ -1,2 +1,16 @@
 [server]
 maxUploadSize = 20
+
+# CodeLens Lite teması: lacivert metin ve yüzeyler, turuncu vurgu
+[theme]
+base = "light"
+primaryColor = "#D9580D"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F4F6FA"
+textColor = "#1B2A47"
+linkColor = "#C24E0B"
+borderColor = "#E1E6EF"
+showWidgetBorder = true
+baseRadius = "0.6rem"
+headingFontWeights = [700, 650, 600]
+chartCategoricalColors = ["#1E3A6E", "#E8731F", "#5B7DB1", "#F2A66B", "#2F5597", "#B5541C"]
