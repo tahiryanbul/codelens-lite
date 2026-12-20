@@ -127,6 +127,22 @@ def test_comparison_chart_rows_skip_missing_values():
     assert isinstance(rows, pd.DataFrame)
 
 
+def test_comparison_chart_keeps_same_named_functions_apart():
+    """PR review (Tahir): farklı dosyalardaki aynı adlı fonksiyonlar tek çubukta birleşmemeli."""
+    rows = comparison_chart_rows(
+        [
+            FunctionComparison("a.py::calculate", 8, 3, -5, "improved"),
+            FunctionComparison("b.py::calculate", 2, 6, 4, "worsened"),
+            FunctionComparison("b.py::helper", 1, 1, 0, "unchanged"),
+        ]
+    )
+    assert list(rows["Function"].unique()) == ["a.py::calculate", "b.py::calculate", "helper"]
+    a_rows = rows[rows["Function"] == "a.py::calculate"]
+    b_rows = rows[rows["Function"] == "b.py::calculate"]
+    assert list(a_rows["CC"]) == [8, 3]
+    assert list(b_rows["CC"]) == [2, 6]
+
+
 def test_compare_chart_uses_given_rows():
     from codelens.report.charts import compare_chart
 

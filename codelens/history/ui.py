@@ -169,14 +169,26 @@ def delta_style(value: str) -> str:
     return ""
 
 
+def chart_labels(keys: list[str]) -> dict[str, str]:
+    """Grafik etiketi: kısa ad ("calculate"); aynı ad başka dosyada da varsa tam anahtar.
+
+    Etiket grafikte kategori olduğu için iki farklı fonksiyon aynı etiketi alamaz
+    (a.py::calculate ve b.py::calculate ayrı çubuk olmalı).
+    """
+    names = [key.split("::", 1)[-1] for key in keys]
+    return {
+        key: name if names.count(name) == 1 else key for key, name in zip(keys, names, strict=True)
+    }
+
+
 def comparison_chart_rows(functions: list) -> pd.DataFrame:
     """Grafik için uzun tablo: her fonksiyonun Old/New CC değeri (eksik olan atlanır)."""
+    labels = chart_labels(list(dict.fromkeys(item.key for item in functions)))
     rows = []
     for item in functions:
-        name = item.key.split("::", 1)[-1]
         for analysis, value in (("Old", item.old_cc), ("New", item.new_cc)):
             if value is not None:
-                rows.append({"Function": name, "Analysis": analysis, "CC": int(value)})
+                rows.append({"Function": labels[item.key], "Analysis": analysis, "CC": int(value)})
     return pd.DataFrame(rows, columns=["Function", "Analysis", "CC"])
 
 
