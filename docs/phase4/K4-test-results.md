@@ -861,8 +861,140 @@ main through merge commits `53f59c6` and `6c693a9`.
 
 The implementation was submitted for K3 peer review.
 
-Final combined regression evidence, peer approval, applicable Gemini
-usage terms and cloud AI verification remain pending.
+At this stage, final combined regression evidence and peer approval
+were pending. These were subsequently completed and are documented
+in Section 23.
+
+Applicable Gemini usage terms, course authorization and cloud AI
+verification remain open.
 
 The 405-test result must not be interpreted as the final regression
 result after integration with PR #46.
+
+## 23. Final Post-Merge Regression Verification
+
+**Date:** 20 December 2026
+
+**Contributor:** K4 – Kasım Tahir Yanbul
+
+**Branch:** main
+
+**Verified commit:** `e2ca1ee`
+
+**Environment:** macOS, Python 3.12.16
+
+### 23.1 Verification Scope
+
+Following the integration of the cloud deployment correction (PR #45), UI improvements (PR #46) and Gemini provider integration (PR #47), a final local regression test was performed on the main branch.
+
+The objective was to verify that the integrated changes did not introduce failures detectable by the existing automated test suite or violations of the configured quality gates.
+
+### 23.2 Final Automated Test Results
+
+| Metric | Result |
+|---|---|
+| Passed tests | 440 |
+| Failed tests | 0 |
+| Warnings | 3 |
+| Test duration | 8.76 seconds |
+| Overall combined coverage | 96% |
+| Total statements | 1337 |
+| Missed statements | 36 |
+| Total branches | 278 |
+| Partial branches | 17 |
+| History UI combined coverage | 99% |
+| Other History modules combined coverage | 100% |
+| Gemini module combined coverage | 100% |
+| Provider module combined coverage | 100% |
+| Masking module combined coverage | 100% |
+| AI UI combined coverage | 76% |
+| AI client combined coverage | 98% |
+| Application combined coverage | 88% |
+
+The three warnings were deprecation warnings originating from Stevedore.
+
+### 23.3 Quality and Security Verification
+
+| Quality check | Result |
+|---|---|
+| Ruff lint | PASS |
+| Ruff format | PASS – 72 files |
+| Radon complexity gate (CC <= 10) | PASS |
+| Bandit medium/high severity scan | PASS |
+| Production dependency audit | PASS |
+| Development dependency audit | PASS |
+| Dependency consistency (pip check) | PASS |
+
+Bandit scanned 2466 lines of code and reported no medium or high severity findings under the selected scan configuration.
+
+No known vulnerabilities were reported in the audited dependencies. The local CodeLens Lite package (version 0.1.0) was excluded from the vulnerability audit because it was not available on PyPI.
+
+The dependency consistency check was confirmed separately on 20 December 2026 after the documentation-only PR #43 merge.
+
+### 23.4 Regression Progress
+
+| Metric | 17 December 2026 | 20 December 2026 |
+|---|---:|---:|
+| Passed tests | 387 | 440 |
+| Overall combined coverage | 93% | 96% |
+| Application combined coverage | 87% | 88% |
+| AI UI combined coverage | 46% | 76% |
+
+The integrated system gained 53 passing tests and three percentage points of overall combined coverage.
+
+These improvements reflect the combined contributions of the project team rather than the Gemini integration or K4 work alone.
+
+### 23.5 Gemini Peer Review Closure
+
+Following K3 peer review, the automatic provider selection policy was corrected to prioritize Ollama.
+
+Gemini requires explicit provider selection and is not selected automatically.
+
+Additional regression tests verified provider selection behavior and confirmed that synthetic sensitive values were removed from the outgoing Gemini request after user consent.
+
+K3 approved the corrected implementation, and PR #47 was merged into main through commit `e2ca1ee`.
+
+ADR-003 Revision 2 was accepted through the peer review process.
+
+### 23.6 Post-Merge CI Verification
+
+| Item | Result |
+|---|---|
+| Workflow | ci |
+| Run number | 138 |
+| Trigger | push |
+| Commit | e2ca1ee |
+| Status | Completed |
+| Conclusion | SUCCESS |
+
+The successful GitHub Actions workflow confirms that the configured CI quality gates passed following the Gemini integration merge.
+
+### 23.7 Remaining Limitations
+
+- SQLite analysis records were lost following an application reboot in the tested Streamlit Community Cloud deployment.
+- The tested cloud deployment does not satisfy acceptance criterion AC-07.8 regarding persistence across application restarts.
+- The team agreed to document this limitation rather than introduce a late-stage database migration.
+- Gemini cloud activation and live cloud AI verification remain pending.
+- Gemini activation requires verification of applicable usage terms and course authorization.
+- Regex-based masking cannot guarantee the removal of all sensitive information.
+- Cyclomatic complexity reduction does not establish semantic equivalence.
+- Successful automated tests and security scans do not prove the absence of all defects or security risks.
+
+### 23.8 Conclusion
+
+The final integrated system passed all 440 automated tests and the configured local and CI quality gates.
+
+The verification provides evidence of improved regression coverage and successful integration of the final code changes.
+
+The identified cloud persistence limitation and outstanding cloud AI verification remain explicitly documented and are not classified as resolved issues.
+
+### 23.9 Evidence
+
+- [PR #43 – K4 Documentation Closure](https://github.com/tahiryanbul/codelens-lite/pull/43)
+- [PR #45 – Cloud Deployment](https://github.com/tahiryanbul/codelens-lite/pull/45)
+- [PR #46 – UI Improvements](https://github.com/tahiryanbul/codelens-lite/pull/46)
+- [PR #47 – Gemini Provider Integration](https://github.com/tahiryanbul/codelens-lite/pull/47)
+- [K3 Peer Review Approval](https://github.com/tahiryanbul/codelens-lite/pull/47#pullrequestreview-6430667932)
+- [Post-Merge CI Run #138](https://github.com/tahiryanbul/codelens-lite/actions/runs/50637895931)
+- [Verified Main Commit](https://github.com/tahiryanbul/codelens-lite/commit/e2ca1ee)
+- [ADR-003](../adr/ADR-003.md)
