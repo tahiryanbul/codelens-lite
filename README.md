@@ -148,3 +148,31 @@ python -m pytest tests/ingest -q
 ## Proje belgeleri
 
 Kabul kriterleri, tasarım kararları, test raporları ve ekip DİR kayıtları [docs/](docs/) klasöründe yer alır.
+
+## Canlı uygulama (Deployment)
+
+- **Adres:** https://codelens-lite.streamlit.app/
+- **Platform:** Streamlit Community Cloud
+- **Branch:** main
+- **Giriş dosyası:** codelens/app.py
+- **Python:** 3.12
+- **Erişim:** Private (davet gerektirir)
+
+Final doğrulamada 445 otomatik test başarılı olmuş ve
+birleşik statement/branch coverage %96 olarak ölçülmüştür.
+
+Canlı ortamda gerçekleştirilen 12 smoke testin 11'i
+başarılı olmuştur.
+
+### Bilinen sınırlamalar
+
+- SQLite analiz kayıtları tarayıcı yenilemesinde korunur,
+  ancak test edilen cloud ortamında uygulama yeniden
+  başlatıldığında kaybolur. AC-07.8 karşılanmamaktadır.
+- Otomatik AI sağlayıcısı seçimi yalnızca Ollama kullanır.
+  Ollama erişilemediğinde otomatik modda AI önerisi alınamaz.
+- Harici AI sağlayıcıları final cloud doğrulamasında
+  etkinleştirilmemiştir.
+
+Ayrıntılı doğrulama sonuçları:
+[K4 Test Results](docs/phase4/K4-test-results.md).
