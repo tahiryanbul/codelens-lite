@@ -58,7 +58,11 @@ def render_ai_panel(sources: list[SourceFile], functions: list[FunctionMetric]) 
 
     length_ok = _check_length(metric)
     provider = _show_provider()
-    if st.button("Öneri al", disabled=provider is None or not length_ok):
+    consent = _gemini_consent(provider, metric, sources)
+    if st.button(
+        "Öneri al",
+        disabled=provider is None or not length_ok or not consent,
+    ):
         _run_request(sources, metric, provider)
 
     entry = st.session_state.get(_STATE_KEY)
@@ -69,6 +73,33 @@ def render_ai_panel(sources: list[SourceFile], functions: list[FunctionMetric]) 
         # Farklı fonksiyon seçildi veya dosyanın yeni bir sürümü yüklendi:
         # eski öneri ekranda kalmasın.
         st.session_state.pop(_STATE_KEY, None)
+
+
+def _gemini_consent(
+    provider: Provider | None,
+    metric: FunctionMetric,
+    sources: list[SourceFile],
+) -> bool:
+    if provider is None or not provider.name.startswith("Gemini"):
+        return True
+
+    source = _find_source(sources, metric)
+    if source is None:
+        return False
+
+    st.warning(
+        "Gemini kullanıldığında seçilen fonksiyon Google'a gönderilir. "
+        "Ücretsiz API kapsamında içerik ürün geliştirme ve insan "
+        "incelemesi için kullanılabilir. Maskeleme tüm hassas "
+        "bilgileri temizlemeyi garanti etmez. Gizli veya kişisel "
+        "bilgi içeren kodları göndermeyin."
+    )
+    st.markdown("[Gemini API kullanım koşulları]" "(https://ai.google.dev/gemini-api/terms)")
+    return st.checkbox(
+        "Kodun gizli veya kişisel bilgi içermediğini ve " "Gemini'ye gönderilmesini onaylıyorum.",
+        value=False,
+        key=f"gemini_consent_{metric.key}_{fingerprint(source.content)}",
+    )
 
 
 def _check_length(metric: FunctionMetric) -> bool:

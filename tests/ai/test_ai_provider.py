@@ -189,3 +189,74 @@ def test_send_non_dict_response(monkeypatch):
     monkeypatch.setattr(ollama.urllib.request, "urlopen", _fake_urlopen(["liste"]))
     with pytest.raises(AIRequestError, match="içerik yok"):
         send_ollama("s", "u", "http://localhost:11434", model="m")
+
+
+def test_auto_selects_gemini_without_anthropic_key():
+    provider, reason = resolve_provider(
+        settings(
+            GEMINI_API_KEY="test-key",  # pragma: allowlist secret
+        ),
+        not_running,
+    )
+    assert provider.name.startswith("Gemini")
+    assert provider.credential == "test-key"
+    assert reason == ""
+
+
+def test_auto_prefers_anthropic_over_gemini():
+    provider, _ = resolve_provider(
+        settings(
+            ANTHROPIC_API_KEY="test-key",  # pragma: allowlist secret
+            GEMINI_API_KEY="test-key",  # pragma: allowlist secret
+        ),
+        ready,
+    )
+    assert provider.name == "Anthropic"
+
+
+def test_forced_gemini_ignores_anthropic():
+    provider, _ = resolve_provider(
+        settings(
+            AI_PROVIDER="gemini",
+            ANTHROPIC_API_KEY="test-key",  # pragma: allowlist secret
+            GEMINI_API_KEY="test-key",  # pragma: allowlist secret
+        ),
+        ready,
+    )
+    assert provider.name.startswith("Gemini")
+
+
+def test_forced_gemini_without_key_is_disabled():
+    provider, reason = resolve_provider(
+        settings(
+            AI_PROVIDER="gemini",
+            ANTHROPIC_API_KEY="test-key",  # pragma: allowlist secret
+        ),
+        ready,
+    )
+    assert provider is None
+    assert "anahtar" in reason
+
+
+def test_forced_ollama_ignores_gemini():
+    provider, _ = resolve_provider(
+        settings(
+            AI_PROVIDER="ollama",
+            GEMINI_API_KEY="test-key",  # pragma: allowlist secret
+        ),
+        ready,
+    )
+    assert provider.name.startswith("Ollama")
+
+
+def test_custom_gemini_model():
+    provider, _ = resolve_provider(
+        settings(
+            AI_PROVIDER="gemini",
+            GEMINI_API_KEY="test-key",  # pragma: allowlist secret
+            GEMINI_MODEL="custom-model",
+        ),
+        ready,
+    )
+    assert provider.name == "Gemini (custom-model)"
+    assert provider.send.keywords["model"] == "custom-model"

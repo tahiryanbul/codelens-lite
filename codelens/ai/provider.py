@@ -1,13 +1,12 @@
-"""Hangi AI sağlayıcısının kullanılacağına karar verir (ADR-003, revizyon 1).
+"""AI sağlayıcısı seçimi (ADR-003).
 
-Ayar adları (.streamlit/secrets.toml veya ortam değişkeni):
-- AI_PROVIDER: "auto" (varsayılan), "anthropic" veya "ollama"
+Ayarlar:
+- AI_PROVIDER: auto, anthropic, gemini veya ollama
 - ANTHROPIC_API_KEY
-- OLLAMA_URL (varsayılan http://localhost:11434), OLLAMA_MODEL
+- GEMINI_API_KEY, GEMINI_MODEL
+- OLLAMA_URL, OLLAMA_MODEL
 
-"auto" modunda: anahtar varsa Anthropic, yoksa Ollama çalışıyorsa Ollama,
-hiçbiri yoksa özellik kapalı (UC-05 4b). Streamlit Cloud'da Ollama'ya
-erişilemediği için orada özellik anahtar yoksa kapalı kalır.
+Auto önceliği: Anthropic, Gemini, Ollama.
 """
 
 from collections.abc import Callable
@@ -15,34 +14,64 @@ from dataclasses import dataclass
 from functools import partial
 
 from codelens.ai.client import Sender, _send_anthropic
+from codelens.ai.gemini import DEFAULT_MODEL as GEMINI_DEFAULT_MODEL
+from codelens.ai.gemini import send_gemini
 from codelens.ai.ollama import DEFAULT_MODEL, DEFAULT_URL, send_ollama
 
 GetSetting = Callable[[str], str | None]
-StatusCheck = Callable[[str, str], str | None]  # (adres, model) -> neden veya None
+StatusCheck = Callable[[str, str], str | None]
 
 
 @dataclass(frozen=True)
 class Provider:
     name: str
-    credential: str  # Anthropic için API anahtarı, Ollama için sunucu adresi
+    credential: str
     send: Sender
 
 
-def resolve_provider(get: GetSetting, ollama_status: StatusCheck) -> tuple[Provider | None, str]:
-    """(sağlayıcı, kapalıysa nedeni) döndürür."""
-    choice = (get("AI_PROVIDER") or "auto").strip().lower()
-    if choice not in ("auto", "anthropic", "ollama"):
-        return None, f"Bilinmeyen AI_PROVIDER değeri: {choice}"
+def _cloud_provider(get: GetSetting, choice: str) -> Provider | None:
+    if choice in ("auto", "anthropic"):
+        key = get("ANTHROPIC_API_KEY")
+        if key:
+            return Provider("Anthropic", key, _send_anthropic)
 
-    key = get("ANTHROPIC_API_KEY")
-    if choice != "ollama" and key:
-        return Provider("Anthropic", key, _send_anthropic), ""
-    if choice == "anthropic":
-        return None, "API anahtarı tanımlı değil."
+    if choice in ("auto", "gemini"):
+        key = get("GEMINI_API_KEY")
+        if key:
+            model = get("GEMINI_MODEL") or GEMINI_DEFAULT_MODEL
+            return Provider(
+                f"Gemini ({model})",
+                key,
+                partial(send_gemini, model=model),
+            )
 
+    return None
+
+
+def _local_provider(get: GetSetting, ollama_status: StatusCheck) -> tuple[Provider | None, str]:
     url = get("OLLAMA_URL") or DEFAULT_URL
     model = get("OLLAMA_MODEL") or DEFAULT_MODEL
     reason = ollama_status(url, model)
     if reason:
         return None, reason
-    return Provider(f"Ollama ({model}, yerel)", url, partial(send_ollama, model=model)), ""
+    return Provider(
+        f"Ollama ({model}, yerel)",
+        url,
+        partial(send_ollama, model=model),
+    ), ""
+
+
+def resolve_provider(get: GetSetting, ollama_status: StatusCheck) -> tuple[Provider | None, str]:
+    """(sağlayıcı, kapalıysa nedeni) döndürür."""
+    choice = (get("AI_PROVIDER") or "auto").strip().lower()
+    if choice not in ("auto", "anthropic", "gemini", "ollama"):
+        return None, f"Bilinmeyen AI_PROVIDER değeri: {choice}"
+
+    provider = _cloud_provider(get, choice)
+    if provider is not None:
+        return provider, ""
+
+    if choice in ("anthropic", "gemini"):
+        return None, "API anahtarı tanımlı değil."
+
+    return _local_provider(get, ollama_status)

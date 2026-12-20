@@ -39,22 +39,54 @@ Uygulama terminalde belirtilen yerel Streamlit adresinden açılır.
 
 ## AI önerileri (isteğe bağlı)
 
-Dosya yükleme ve statik analiz için AI sağlayıcısı gerekmez. Öneri özelliği için Anthropic API anahtarı veya çalışan bir Ollama sunucusu gerekir.
+Dosya yükleme ve statik analiz için AI sağlayıcısı gerekmez.
+Öneri özelliği Anthropic, Gemini veya Ollama ile kullanılabilir.
 
-Ollama ile yerel kullanımda Ollama uygulamasını başlatın ve modelin indirildiğinden emin olun:
+### Gemini ile kullanım
+
+Google AI Studio üzerinden API anahtarı oluşturun.
+Ücretsiz kullanım için Free Tier durumunu ve güncel limitleri kontrol edin.
+
+Streamlit secrets örneği:
+
+```toml
+AI_PROVIDER = "gemini"
+GEMINI_API_KEY = "<your-api-key>"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+```
+
+Gemini kullanıldığında seçilen fonksiyon harici API'ye gönderilir.
+Kullanıcı onayı zorunludur. Maskeleme tüm hassas bilgilerin
+temizlenmesini garanti etmez. Gizli veya kişisel veri içeren kodları göndermeyin.
+
+- [Gemini API kullanım koşulları](https://ai.google.dev/gemini-api/terms)
+- [Gemini API fiyatlandırması](https://ai.google.dev/gemini-api/docs/pricing)
+
+### Ollama ile yerel kullanım
+
+Ollama uygulamasını başlatın ve modelin indirildiğinden emin olun:
 
 ```bash
 ollama pull qwen2.5-coder:3b
 ```
 
-Ayarlar ortam değişkeni veya yerel Streamlit secrets üzerinden okunur:
+### Sağlayıcı ayarları
 
-- `AI_PROVIDER`: `auto` (varsayılan), `anthropic` veya `ollama`.
+Ayarlar ortam değişkeni veya Streamlit secrets üzerinden okunur:
+
+- `AI_PROVIDER`: `auto` (varsayılan), `anthropic`, `gemini` veya `ollama`.
+- `ANTHROPIC_API_KEY`: Anthropic API anahtarı.
+- `GEMINI_API_KEY`: Gemini API anahtarı.
+- `GEMINI_MODEL`: varsayılan `gemini-3.5-flash-lite`.
 - `OLLAMA_URL`: varsayılan `http://localhost:11434`.
 - `OLLAMA_MODEL`: varsayılan `qwen2.5-coder:3b`.
-- `ANTHROPIC_API_KEY`: Anthropic sağlayıcısı için API anahtarı.
+
+Otomatik seçim sırası Anthropic, Gemini ve Ollama şeklindedir.
+Belirli bir sağlayıcı için AI_PROVIDER ayarını açıkça tanımlayın.
+İstek başarısız olduğunda başka bir sağlayıcıya otomatik geçiş yapılmaz.
 
 API anahtarlarını kaynak koda veya Git deposuna eklemeyin.
+AI önerileri otomatik uygulanmaz veya çalıştırılmaz.
 
 ## Test ve kalite kontrolü
 
