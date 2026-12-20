@@ -4,6 +4,7 @@ Kapsam: UC-01/02 (dosya yükleme ve güvenli ZIP doğrulama), ilgili testler ve 
 
 | Tarih | Phase | AI aracı ve sürümü | Görev | Prompt özeti | Çıktının ne kadarı kullanıldı / nasıl değiştirildi | Doğrulama yöntemi |
 |---|---|---|---|---|---|---|
+| 11.11.2026 | 1 | Claude | K1 geliştirme ortamı ve ilk Git işlemleri | Klonlama, Python sanal ortamı ve ilk PR adımları için destek istedim. | Önerilen kurulum ve Git komutlarını uyguladım. | Komutları kendi bilgisayarımda çalıştırıp denedim. |
 | 17–18.11.2026 | 2 | Claude | UC-01/02 kabul kriterleri, STRIDE ve test planı | Dosya limitleri, riskler ve test senaryoları için taslak istedim. | ZIP sınırı 20 MB, açılmış Python içeriği sınırı 100 MB olarak belirlendi. Testler kabul kriterleriyle eşleştirildi. | Kabul kriterleri, proje kapsamı ve bellek kısıtları karşılaştırıldı. |
 | 18.11.2026 | 2–3 | Claude | UC-01 dosya doğrulama ve testleri | Uzantı, boyut, kodlama ve sözdizimi kontrollerinin hazırlanmasını istedim. | Kod ve testler ingest modülüne eklendi. charset-normalizer sürümü sabitlendi. | pytest ve Ruff başarılı oldu. |
 | 18.11.2026 | 3 | Claude | UC-02 güvenli ZIP doğrulama | Arşiv boyutu, yol, sembolik bağlantı, şifre ve içerik sınırı kontrollerini istedim. | Önerilen doğrulama kodu ve testler loader.py ile tests/ingest altına eklendi. | pytest ve Ruff başarılı oldu. |
