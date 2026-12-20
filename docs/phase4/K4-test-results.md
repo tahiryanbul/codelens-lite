@@ -531,8 +531,8 @@ GitHub Issue #27 was confirmed closed. Dependency security Issue #32 was also cl
 - Full-system regression testing: completed on 17 December 2026.
 - Final quality and dependency security checks: passed.
 - Final project presentation: completed on 17 December 2026.
-- Streamlit Community Cloud deployment: verification pending.
-- Cloud-specific smoke testing: verification pending.
+- Streamlit Community Cloud deployment: test application verified on 20 December 2026 (Section 20).
+- Cloud-specific smoke testing: nine basic checks passed; reboot persistence check failed (Section 20).
 
 The final integrated system verification results are documented in Section 19.
 
@@ -544,7 +544,7 @@ The reported coverage values are rounded combined coverage measurements.
 
 These results establish the verified K4 integration baseline. They do not represent the final system including K3.
 
-Cloud deployment and cloud-specific smoke testing remain to be verified.
+Cloud deployment and smoke testing were pending at this verification baseline. Subsequent results are documented in Section 20.
 
 ## 19. Final Integrated System Verification
 
@@ -629,7 +629,7 @@ The overall coverage percentages refer to different codebases. The final integra
 - AI requests are subject to a 20-second timeout and a 200-line function input limit.
 - Automated coverage and static analysis results do not guarantee the absence of defects.
 - Dependency audit results reflect known vulnerabilities at the time of scanning.
-- Cloud deployment and cloud-specific smoke testing remain to be verified.
+- Cloud deployment and smoke testing were pending at this verification baseline. Subsequent results are documented in Section 20.
 
 ### 19.6 Documentation Closure
 
@@ -637,4 +637,232 @@ PR #39 was merged into main on 19 December 2026 through commit `6ec6632`.
 
 The post-merge GitHub Actions CI run completed successfully.
 
-The final local verification measurements above refer to commit `7e10752`. A separate final submission verification will be performed after the remaining documentation activities are completed.
+The final local verification measurements above refer to commit `7e10752`. Subsequent deployment, UI review and Gemini verification results are documented in Sections 20–22. Final submission verification remains pending.
+
+
+## 20. Cloud Deployment Verification
+
+**Date:** 20 December 2026
+
+**Responsible member:** K4
+
+**Pull request:** [PR #45](https://github.com/tahiryanbul/codelens-lite/pull/45)
+
+**Merge commit:** `0a8ef29`
+
+**Test application:** https://codelens-lite-test.streamlit.app/
+
+### 20.1 Deployment Defect and Resolution
+
+The initial Streamlit Community Cloud deployment failed with
+ModuleNotFoundError: No module named 'codelens'.
+
+Python packaging support was added through pyproject.toml using
+setuptools. The local package installation entry (.) was added to
+requirements.txt.
+
+The package installation was verified in an isolated Python environment,
+including package import from outside the project directory.
+
+Local regression verification:
+
+- 387 tests passed.
+- Ruff lint and formatting: PASS.
+- Dependency compatibility: PASS.
+- GitHub Actions quality checks: PASS.
+- Peer approval and merge: completed.
+
+### 20.2 Cloud Smoke Testing
+
+| ID | Test scenario | Result |
+|---|---|---|
+| CL-01 | Upload a valid Python file | PASS |
+| CL-02 | Upload a valid ZIP archive | PASS |
+| CL-03 | Reject invalid Python syntax | PASS |
+| CL-04 | Display complexity analysis | PASS |
+| CL-05 | Display security analysis | PASS |
+| CL-06 | Display quality report | PASS |
+| CL-07 | Save analysis to History | PASS |
+| CL-08 | Compare saved analyses | PASS |
+| CL-09 | Retrieve saved history after browser refresh | PASS |
+
+Nine of nine basic cloud smoke checks passed on the deployment test
+application.
+
+### 20.3 SQLite Persistence Limitation
+
+| ID | Test scenario | Expected result | Actual result | Status |
+|---|---|---|---|---|
+| CL-10 | Retrieve saved records after application reboot | Records remain accessible | Saved records were lost | FAIL |
+
+The application reboot test was performed separately from the nine
+successful basic smoke checks.
+
+Persistent SQLite storage across cloud application reboots is not
+guaranteed in the tested deployment configuration.
+
+The team agreed to retain the existing SQLite architecture and document
+the limitation rather than introduce a late-stage database migration.
+
+This issue remains an accepted limitation, not a resolved defect.
+Persistent cloud storage or a managed database service is recommended
+for future development.
+
+The precise infrastructure-level cause of the observed data loss was
+not independently established.
+
+Cloud AI functionality and the final cloud application revision require
+separate verification.
+
+## 21. UI Peer Review and Regression Verification
+
+**Date:** 20 December 2026
+
+**Reviewer:** K4
+
+**Developer:** K2
+
+**Pull request:** [PR #46](https://github.com/tahiryanbul/codelens-lite/pull/46)
+
+### 21.1 Initial Review
+
+The UI improvement branch was tested in an isolated Git worktree and
+Python virtual environment.
+
+Initial regression results:
+
+- 418 tests passed.
+- Overall combined coverage: 94%.
+- History UI combined coverage: 99%.
+
+An additional independent test identified a comparison chart category
+collision in comparison_chart_rows().
+
+| Function key | Old CC | New CC |
+|---|---:|---:|
+| a.py::calculate | 8 | 3 |
+| b.py::calculate | 2 | 6 |
+
+Expected result: two unique chart categories.
+
+Actual result: one unique chart category.
+
+The independent assertion failed. K4 submitted a Request Changes review.
+
+### 21.2 Developer Correction and Retesting
+
+The developer corrected the defect in commit `91275d5` by preserving
+full function keys when short function names collide.
+
+A regression test was added:
+test_comparison_chart_keeps_same_named_functions_apart.
+
+The original independent reproduction test was repeated without
+modification.
+
+| Verification | Before correction | After correction |
+|---|---|---|
+| Expected unique categories | 2 | 2 |
+| Actual unique categories | 1 | 2 |
+| Independent assertion | FAIL | PASS |
+
+The added regression test also verifies that unique function names
+retain short labels and that complexity values remain associated with
+the correct function.
+
+### 21.3 Final Review Verification
+
+**Verified commit:** `4e29444`
+
+| Metric | Result |
+|---|---|
+| Passed tests | 419 |
+| Failed tests | 0 |
+| Warnings | 3 |
+| Test duration | 6.75 seconds |
+| Overall combined coverage | 94% |
+| History UI combined coverage | 99% |
+| Ruff lint | PASS |
+| Ruff format | PASS |
+| Detect Secrets | PASS |
+| Radon complexity gate | PASS |
+
+K4 approved the correction following source inspection and successful
+local regression testing.
+
+PR #46 was merged into main through commit `b312200`.
+
+The defect correction was verified at the chart data level. A separate
+browser visual verification of the corrected chart was not performed.
+
+## 22. Gemini Provider Integration Verification
+
+**Date:** 20 December 2026
+
+**Contributor:** K4
+
+**Review responsibility:** K3
+
+**Branch:** feat/gemini-provider
+
+### 22.1 Implementation Scope
+
+Gemini was introduced as an optional cloud AI provider while retaining
+the existing Anthropic and Ollama integrations.
+
+The implementation includes provider selection, model configuration,
+explicit Gemini consent, sanitized error handling and automated tests.
+
+### 22.2 Local Verification
+
+**Tested revision:** Deployment-integrated Gemini branch, before PR #46 integration.
+
+| Metric | Result |
+|---|---|
+| Additional automated tests | 18 |
+| Passed tests | 405 |
+| Failed tests | 0 |
+| Warnings | 3 |
+| Test duration | 8.25 seconds |
+| Overall combined coverage | 93% |
+| Gemini module combined coverage | 100% |
+| Provider module combined coverage | 100% |
+| AI UI combined coverage | 50% |
+| Ruff lint and format | PASS |
+| Detect Secrets | PASS |
+| Radon complexity gate | PASS |
+
+Separate pre-merge security checks reported no medium/high Bandit
+findings and no known vulnerabilities in the audited dependency lists.
+
+### 22.3 Live Local AI Verification
+
+A live Gemini API request was performed using synthetic Python code.
+
+| Metric | Result |
+|---|---|
+| Model | gemini-3.5-flash-lite |
+| Observed request duration | 3.01 seconds |
+| Original cyclomatic complexity | 2 |
+| Suggested cyclomatic complexity | 1 |
+| Response parsing | PASS |
+| Local Streamlit suggestion display | PASS |
+
+The measured request duration represents a single observed request,
+not a general performance guarantee.
+
+The suggested code was not automatically applied or executed.
+Semantic equivalence requires human verification.
+
+### 22.4 Integration and Remaining Verification
+
+The Gemini branch was updated with the deployment and UI changes from
+main through merge commits `53f59c6` and `6c693a9`.
+
+The implementation was submitted for K3 peer review.
+
+Final combined regression evidence, peer approval, applicable Gemini
+usage terms and cloud AI verification remain pending.
+
+The 405-test result must not be interpreted as the final regression
+result after integration with PR #46.

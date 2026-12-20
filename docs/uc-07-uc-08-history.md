@@ -222,7 +222,7 @@ Post-merge verification results:
 
 The K4 implementation and main application integration are complete.
 
-Full-system verification following K3 integration was completed on 17 December 2026. Cloud deployment and cloud-specific smoke testing remain to be verified.
+Full-system verification following K3 integration was completed on 17 December 2026. Subsequent cloud deployment and smoke testing were performed on 20 December 2026, as documented in Section 10.
 
 Detailed verification evidence is available in the [Phase 4 test report](phase4/K4-test-results.md).
 
@@ -262,6 +262,84 @@ UC-07 and UC-08 implementation and integration are complete.
 - Repeated function names are matched by occurrence order, which may introduce ambiguity when their relative order changes.
 - SQLite persistence across cloud application restarts or redeployments is not guaranteed.
 - Full automated coverage does not guarantee exhaustive verification of all possible inputs.
-- Cloud deployment and cloud-specific smoke testing remain to be verified.
+- Basic cloud smoke testing passed on 20 December 2026. Persistence across application reboots failed and remains a documented limitation.
 
 Detailed final verification evidence is available in [K4 Test Results, Section 19](phase4/K4-test-results.md).
+
+## 10. Cloud Deployment and Acceptance Verification
+
+**Date:** 20 December 2026
+
+The deployment packaging correction in PR #45 was merged into main
+through commit `0a8ef29`.
+
+The integrated History and Compare functionality was exercised on the
+Streamlit Community Cloud test application.
+
+| Verification scenario | Result |
+|---|---|
+| Save analysis results to History | PASS |
+| Compare saved analysis results | PASS |
+| Retrieve saved records after browser refresh | PASS |
+| Retrieve saved records after application reboot | FAIL |
+
+### 10.1 AC-07.8 – Cloud Persistence Limitation
+
+AC-07.8 requires saved analysis records to remain available after the
+application is restarted.
+
+During cloud testing, records remained accessible after a browser
+refresh but were lost following an application reboot.
+
+Consequently, AC-07.8 is not satisfied in the tested cloud deployment
+configuration.
+
+The team agreed to retain the existing SQLite implementation and
+document the limitation rather than introduce a database migration
+near the submission deadline.
+
+The original acceptance criterion is retained. The limitation is
+accepted for the current submission but is not classified as a
+successfully resolved defect.
+
+Persistent cloud storage or a managed database service should be
+considered in future development.
+
+## 11. UC-08 Comparison Chart Regression Correction
+
+**Date:** 20 December 2026
+
+During K4 review of PR #46, a visualization defect was identified in
+which different files containing functions with the same name were
+represented by a single chart category.
+
+The independent reproduction used two distinct function keys:
+
+- a.py::calculate
+- b.py::calculate
+
+The initial test produced one unique category instead of two.
+
+K4 requested changes. K2 corrected the issue in commit `91275d5`
+and introduced an automated regression test.
+
+The original reproduction test subsequently passed without modification.
+
+Final local verification at commit `4e29444`:
+
+- 419 tests passed.
+- Overall combined coverage: 94%.
+- History UI combined coverage: 99%.
+- Ruff lint and formatting: PASS.
+- Detect Secrets: PASS.
+- Radon complexity gate: PASS.
+
+PR #46 was approved and merged into main through commit `b312200`.
+
+This correction concerns chart category labels and is distinct from
+the earlier BUG-K4-01 comparison-key defect resolved in PR #35.
+
+The earlier occurrence-order matching limitation remains applicable.
+
+Detailed deployment and peer review evidence is available in
+[K4 Test Results, Sections 20 and 21](phase4/K4-test-results.md).

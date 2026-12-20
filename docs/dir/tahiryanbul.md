@@ -111,7 +111,7 @@ The reviewer approved commit `d7f35b9`, and the remote CI quality job passed. PR
 - PR #39 (K4 documentation closure): merged.
 - Final documentation merge commit: `6ec6632`.
 - Post-merge GitHub Actions CI: passed.
-- Cloud deployment and live smoke testing: pending.
+- Cloud deployment: completed on the test application on 20 December 2026. Nine manual smoke checks passed. SQLite persistence limitation and pending cloud AI verification are documented below.
 
 ### 17 December 2026 – Final Integrated System Verification
 
@@ -156,8 +156,102 @@ On 19 December 2026, PR #39 was merged into main through commit `6ec6632`. The s
 - K3 review identified residual masking and timeout verification limitations at the reviewed revision.
 - BUG-K4-01 is fixed, but matching repeated function names by source order may become ambiguous if their relative order changes between versions.
 - Historical coverage and regression results refer to different commits and test environments. They do not represent a single final integrated system measurement.
-- Full application integration is complete. Cloud deployment and cloud-specific smoke testing remain to be verified.
-- Automated AI UI coverage remains at 46%, representing an area for future test improvement.
+- Full application integration and basic cloud smoke testing are complete. SQLite persistence across application reboots is not guaranteed. Cloud Gemini verification remains pending.
+- Automated AI UI coverage was 46% at the 17 December baseline and reached 50% on the locally tested Gemini branch. Further UI test improvement remains possible.
 - The AI module retains a 20-second request timeout and a 200-line function input limit. Longer or more complex requests may not produce suggestions within the configured limits.
 - Exact historical AI model versions were not recorded.
-- Formal D, I, R scores and DIR bands remain pending until the official grading guide is available.
+- Formal D, I, R assessments are being prepared separately in the AI Use Declaration using the official DIR guide.
+
+## 20 December 2026 – Deployment, Peer Review and AI Integration
+
+| Date | Phase | AI Tool | Task | Interaction and AI Contribution | Human Verification |
+|---|---|---|---|---|---|
+| 20.12.2026 | 4 | ChatGPT | Cloud deployment troubleshooting | AI assisted with diagnosing the package import failure, proposing Python packaging configuration and preparing deployment verification commands. | K4 performed isolated installation, regression testing, cloud deployment and nine manual smoke checks. PR #45 was merged. |
+| 20.12.2026 | 4 | ChatGPT | SQLite persistence limitation | AI assisted with evaluating persistence alternatives and documenting the observed deployment limitation. | K4 observed that saved records survived browser refresh but were lost after an application reboot. The team agreed to document the limitation instead of introducing a late database migration. |
+| 20.12.2026 | 5 | ChatGPT | Gemini provider integration | AI assisted with provider implementation, configuration, privacy consent, automated tests, troubleshooting and technical documentation. | K4 executed local tests, verified a live request using synthetic code, inspected the Streamlit suggestion interface and submitted the implementation for K3 peer review. |
+| 20.12.2026 | 5 | ChatGPT | PR #46 peer review | AI assisted with identifying a comparison chart category collision, preparing a reproduction test and reviewing the developer's correction. | K4 independently reproduced the failure, requested changes, inspected the correction, repeated the same test successfully and ran 419 regression tests before approving the PR. |
+
+### Deployment Verification
+
+PR #45 introduced Python package installation support through
+pyproject.toml and requirements.txt.
+
+The deployment packaging fix was merged into main at commit 0a8ef29.
+
+The Streamlit Community Cloud test application was successfully launched.
+Nine manual smoke checks passed, covering upload, validation, analysis,
+reporting, history, comparison and browser refresh.
+
+A separate application reboot test revealed loss of saved SQLite records.
+The team accepted this as a documented deployment limitation.
+Persistent cloud storage remains a future improvement.
+
+### PR #46 Peer Review
+
+The initial review identified a chart category collision affecting
+different files containing functions with the same name.
+
+The independent reproduction used:
+
+- a.py::calculate: CC 8 to 3.
+- b.py::calculate: CC 2 to 6.
+
+Before the correction, two distinct functions produced only one unique
+chart category. K4 submitted a Request Changes review.
+
+The developer corrected the issue in commit 91275d5 and added a
+regression test.
+
+The unchanged reproduction test subsequently passed with two distinct
+categories.
+
+Final local verification at commit 4e29444:
+
+- 419 tests passed.
+- Overall combined coverage: 94%.
+- History UI combined coverage: 99%.
+- Ruff lint and formatting: PASS.
+- Detect Secrets: PASS.
+- Radon complexity gate: PASS.
+
+PR #46 was approved and merged into main at commit b312200.
+
+### Gemini Provider Contribution
+
+K4 contributed an optional Gemini provider to support cloud-based
+AI suggestions while retaining Anthropic and Ollama integrations.
+
+The implementation includes configurable provider and model selection,
+explicit Gemini consent, sanitized error handling and automated tests.
+
+Local verification before integration with PR #46:
+
+- 18 additional automated tests.
+- 405 tests passed.
+- Overall combined coverage: 93%.
+- Gemini and provider module coverage: 100%.
+- Ruff lint and formatting: PASS.
+- Detect Secrets: PASS.
+- Radon complexity gate: PASS.
+
+A live request using synthetic Python code completed in 3.01 seconds
+and produced a suggestion reducing cyclomatic complexity from 2 to 1.
+The suggestion was also displayed in the local Streamlit interface.
+
+The Gemini branch was subsequently updated with the deployment and UI
+changes from main and submitted for K3 peer review.
+
+At the time of this record, Gemini peer approval, final integrated
+regression evidence and cloud Gemini verification remain pending.
+
+### Additional Limitations
+
+- Cloud SQLite persistence across application reboots is not guaranteed.
+- The comparison chart correction was verified through source inspection
+  and automated data-level testing, not a separate browser visual test.
+- Source masking does not guarantee complete removal of sensitive data.
+- AI-generated refactoring suggestions require human review.
+- Free-tier availability, quotas and applicable Gemini usage terms
+  require confirmation before cloud activation.
+- Coverage and regression measurements refer to their respective
+  tested revisions and must not be treated as one final system result.
