@@ -14,7 +14,15 @@ from codelens.history.ui import (
 from codelens.ingest import load_sources
 from codelens.ingest.errors import IngestError, UnsafeArchiveError
 from codelens.models import AnalysisResult, SourceFile
+from codelens.report.theme import HEADER, STYLE
 from codelens.report.view import render_report
+
+
+def render_header() -> None:
+    """Uygulama başlığı ve ortak stil (sabit metin, kullanıcı verisi içermez)."""
+    st.html(STYLE)
+    # HEADER sabit metindir; logo SVG'si st.html'de temizlendiği için markdown ile çizilir.
+    st.markdown(HEADER, unsafe_allow_html=True)
 
 
 def _split_sources(
@@ -65,10 +73,11 @@ def _render_invalid_files(invalid: list[SourceFile]) -> None:
 
 def render_upload_section() -> None:
     """UC-01 / UC-02: Dosya yükleme ve doğrulama arayüzü."""
-    uploaded = st.file_uploader(
-        "Python dosyası (.py, maks. 1 MB) veya ZIP arşivi (.zip, maks. 20 MB) yükleyin",
-        type=["py", "zip"],
-    )
+    with st.container(key="cl-card-upload"):
+        uploaded = st.file_uploader(
+            "Python dosyası (.py, maks. 1 MB) veya ZIP arşivi (.zip, maks. 20 MB) yükleyin",
+            type=["py", "zip"],
+        )
     if uploaded is None:
         st.session_state.pop("sources", None)
         st.session_state.pop("project_name", None)
@@ -128,22 +137,22 @@ def render_analysis_section(project_name: str, sources: list[SourceFile]) -> Non
 
     if result is not None:
         render_report(result, sources)
-        st.divider()
-        render_save_analysis(result)
+        with st.container(key="cl-card-save"):
+            render_save_analysis(result)
         render_ai_section(sources, result)
 
 
 def render_ai_section(sources: list[SourceFile], result: AnalysisResult) -> None:
     """UC-05 / UC-06: K2'nin analiz sonucundaki fonksiyonlar için AI önerisi (K3)."""
-    st.divider()
     valid = [source for source in sources if source.is_valid]
-    render_ai_panel(valid, result.functions)
+    with st.container(key="cl-card-ai"):
+        render_ai_panel(valid, result.functions)
 
 
-st.set_page_config(page_title="CodeLens Lite", layout="wide")
-st.title("CodeLens Lite")
-st.caption("Python kod kalitesi ve güvenlik analiz aracı (kod çalıştırılmaz).")
+st.set_page_config(page_title="CodeLens Lite", page_icon="🔍", layout="wide")
+render_header()
 
+# Sekmeler ana menüdür; hepsi aynı anda çizildiği için sekme değişince yükleme kaybolmaz.
 analysis_tab, history_tab, compare_tab = st.tabs(["Analiz", "Geçmiş", "Karşılaştır"])
 
 with analysis_tab:
