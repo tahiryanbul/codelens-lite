@@ -121,10 +121,12 @@ class _FakeSDK:
 
     def __init__(self, reply=None, error=None):
         self.reply, self.error, self.client_kwargs = reply, error, None
+        self.requests = []
         sdk = self
 
         class _Messages:
             def create(self, **kwargs):
+                sdk.requests.append(kwargs)
                 if sdk.error:
                     raise sdk.error
                 block = type("B", (), {"type": "text", "text": sdk.reply})()
@@ -224,3 +226,62 @@ def test_sdk_api_error_becomes_request_error(monkeypatch):
     monkeypatch.setitem(__import__("sys").modules, "anthropic", fake)
     with pytest.raises(AIRequestError, match="başarısız"):
         client._send_anthropic("s", "u", "k")
+
+
+def test_anthropic_receives_masked_source_after_consent(monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
+    from codelens.ai import ui
+    from codelens.ai.masking import MASK
+    from codelens.ai.provider import Provider
+
+    fake = _FakeSDK(reply=GOOD)
+    monkeypatch.setitem(__import__("sys").modules, "anthropic", fake)
+
+    monkeypatch.setattr(
+        ui,
+        "_provider",
+        lambda: (Provider("Anthropic", "k", client._send_anthropic), ""),
+    )
+
+    def app():
+        from codelens.ai.ui import render_ai_panel
+        from codelens.models import FunctionMetric, SourceFile
+
+        body = (
+            "def f():\n"
+            '    password = "dummy-pass-123"\n'  # pragma: allowlist secret
+            "    # token: dummy-token-456\n"
+            '    email = "demo@example.com"\n'
+            "    return 1\n"
+        )
+        render_ai_panel(
+            [SourceFile("a.py", body, 5)],
+            [FunctionMetric("a.py", "f", 1, 5, 1, "A")],
+        )
+
+    at = AppTest.from_function(app).run()
+    assert not at.exception
+    assert at.button[0].disabled
+    assert fake.requests == []
+
+    at.checkbox[0].check().run()
+    assert not at.button[0].disabled
+    assert fake.requests == []
+
+    at.button[0].click().run()
+    assert not at.exception
+    assert not at.error
+
+    assert len(fake.requests) == 1
+    payload = fake.requests[0]["messages"][0]["content"]
+
+    for value in ("dummy-pass-123", "dummy-token-456", "demo@example.com"):
+        assert value not in payload
+
+    assert f'password = "{MASK}"' in payload
+    assert f"# token: {MASK}" in payload
+    assert f'email = "{MASK}"' in payload
+    assert "def f():" in payload
+    assert "return 1" in payload
+    assert any("3 gizli bilgi maskelendi" in info.value for info in at.info)

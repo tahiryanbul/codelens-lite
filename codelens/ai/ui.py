@@ -58,7 +58,7 @@ def render_ai_panel(sources: list[SourceFile], functions: list[FunctionMetric]) 
 
     length_ok = _check_length(metric)
     provider = _show_provider()
-    consent = _gemini_consent(provider, metric, sources)
+    consent = _cloud_consent(provider, metric, sources)
     if st.button(
         "Öneri al",
         disabled=provider is None or not length_ok or not consent,
@@ -75,12 +75,21 @@ def render_ai_panel(sources: list[SourceFile], functions: list[FunctionMetric]) 
         st.session_state.pop(_STATE_KEY, None)
 
 
-def _gemini_consent(
+def _cloud_consent(
     provider: Provider | None,
     metric: FunctionMetric,
     sources: list[SourceFile],
 ) -> bool:
-    if provider is None or not provider.name.startswith("Gemini"):
+    if provider is None:
+        return True
+
+    if provider.name.startswith("Gemini"):
+        service = "Gemini"
+        recipient = "Google"
+    elif provider.name == "Anthropic":
+        service = "Anthropic"
+        recipient = "Anthropic"
+    else:
         return True
 
     source = _find_source(sources, metric)
@@ -88,17 +97,25 @@ def _gemini_consent(
         return False
 
     st.warning(
-        "Gemini kullanıldığında seçilen fonksiyon Google'a gönderilir. "
-        "Ücretsiz API kapsamında içerik ürün geliştirme ve insan "
-        "incelemesi için kullanılabilir. Maskeleme tüm hassas "
-        "bilgileri temizlemeyi garanti etmez. Gizli veya kişisel "
-        "bilgi içeren kodları göndermeyin."
+        f"{service} kullanıldığında seçilen fonksiyon {recipient} sunucularına gönderilir. "
+        "Maskeleme tüm hassas bilgileri temizlemeyi garanti etmez. "
+        "Gizli veya kişisel bilgi içeren kodları göndermeyin."
     )
-    st.markdown("[Gemini API kullanım koşulları]" "(https://ai.google.dev/gemini-api/terms)")
+
+    if service == "Gemini":
+        st.warning(
+            "Ücretsiz API kapsamında içerik ürün geliştirme "
+            "ve insan incelemesi için kullanılabilir."
+        )
+        st.markdown("[Gemini API kullanım koşulları]" "(https://ai.google.dev/gemini-api/terms)")
+    else:
+        st.markdown("[Anthropic gizlilik politikası]" "(https://www.anthropic.com/legal/privacy)")
+
     return st.checkbox(
-        "Kodun gizli veya kişisel bilgi içermediğini ve " "Gemini'ye gönderilmesini onaylıyorum.",
+        f"Kodun gizli veya kişisel bilgi içermediğini ve "
+        f"{service} sağlayıcısına gönderilmesini onaylıyorum.",
         value=False,
-        key=f"gemini_consent_{metric.key}_{fingerprint(source.content)}",
+        key=f"{service.lower()}_consent_{metric.key}_{fingerprint(source.content)}",
     )
 
 

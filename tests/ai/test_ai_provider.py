@@ -7,7 +7,7 @@ import urllib.error
 import pytest
 
 from codelens.ai import ollama
-from codelens.ai.client import AIRequestError, _send_anthropic
+from codelens.ai.client import AIRequestError
 from codelens.ai.ollama import ollama_status, send_ollama
 from codelens.ai.provider import resolve_provider
 
@@ -27,13 +27,13 @@ def not_running(url, model):
 # --- resolve_provider ---
 
 
-def test_auto_falls_back_to_anthropic_when_ollama_unavailable():
-    provider, _ = resolve_provider(settings(ANTHROPIC_API_KEY="k"), not_running)
-    assert provider.name == "Anthropic"
-    assert provider.send is _send_anthropic
+def test_auto_does_not_select_anthropic_when_ollama_unavailable():
+    provider, reason = resolve_provider(settings(ANTHROPIC_API_KEY="k"), not_running)
+    assert provider is None
+    assert "Ollama çalışmıyor" in reason
 
 
-def test_auto_falls_back_to_ollama_without_key():
+def test_auto_selects_ollama_without_key():
     provider, _ = resolve_provider(settings(), ready)
     assert provider.name.startswith("Ollama")
     assert provider.credential == ollama.DEFAULT_URL
@@ -224,15 +224,16 @@ def test_auto_prefers_ollama_over_cloud_providers():
     assert provider.name.startswith("Ollama")
 
 
-def test_auto_falls_back_to_anthropic_not_gemini():
-    provider, _ = resolve_provider(
+def test_auto_does_not_select_any_cloud_provider():
+    provider, reason = resolve_provider(
         settings(
             ANTHROPIC_API_KEY="test-key",  # pragma: allowlist secret
             GEMINI_API_KEY="test-key",  # pragma: allowlist secret
         ),
         not_running,
     )
-    assert provider.name == "Anthropic"
+    assert provider is None
+    assert "Ollama" in reason
 
 
 def test_forced_gemini_ignores_anthropic():

@@ -40,7 +40,7 @@ def ollama_status(base_url: str, model: str) -> str | None:
         with urllib.request.urlopen(url, timeout=STATUS_TIMEOUT_SECONDS) as resp:  # nosec B310
             names = [m.get("name", "") for m in json.load(resp).get("models", [])]
     except (AIRequestError, OSError, ValueError):
-        return "Ollama çalışmıyor ve API anahtarı tanımlı değil."
+        return "Ollama çalışmıyor. Ollama sunucusunun açık olduğunu kontrol edin."
     if not _model_installed(names, model):
         return f"Ollama'da '{model}' modeli kurulu değil (ollama pull {model})."
     return None
