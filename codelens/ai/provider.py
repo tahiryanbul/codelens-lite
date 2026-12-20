@@ -6,8 +6,8 @@ Ayarlar:
 - GEMINI_API_KEY, GEMINI_MODEL
 - OLLAMA_URL, OLLAMA_MODEL
 
-Auto önceliği: Ollama, Anthropic.
-Gemini yalnızca açık sağlayıcı seçimiyle kullanılır.
+Auto modu yalnızca Ollama kullanır.
+Anthropic ve Gemini yalnızca açık sağlayıcı seçimiyle kullanılır.
 """
 
 from collections.abc import Callable
@@ -31,7 +31,7 @@ class Provider:
 
 
 def _cloud_provider(get: GetSetting, choice: str) -> Provider | None:
-    if choice in ("auto", "anthropic"):
+    if choice == "anthropic":
         key = get("ANTHROPIC_API_KEY")
         if key:
             return Provider("Anthropic", key, _send_anthropic)
@@ -74,12 +74,4 @@ def resolve_provider(get: GetSetting, ollama_status: StatusCheck) -> tuple[Provi
             return provider, ""
         return None, "API anahtarı tanımlı değil."
 
-    provider, reason = _local_provider(get, ollama_status)
-    if provider is not None or choice == "ollama":
-        return provider, reason
-
-    provider = _cloud_provider(get, choice)
-    if provider is not None:
-        return provider, ""
-
-    return None, reason
+    return _local_provider(get, ollama_status)

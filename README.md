@@ -40,14 +40,16 @@ Uygulama terminalde belirtilen yerel Streamlit adresinden açılır.
 ## AI önerileri (isteğe bağlı)
 
 Dosya yükleme ve statik analiz için AI sağlayıcısı gerekmez.
-Öneri özelliği Anthropic, Gemini veya Ollama ile kullanılabilir.
+Öneri özelliği varsayılan olarak yalnızca Ollama kullanır.
+Anthropic ve Gemini isteğe bağlı harici sağlayıcılardır;
+yalnızca açık sağlayıcı seçimi ve kullanıcı onayı ile kullanılabilir.
 
 ### Gemini ile kullanım
 
 Google AI Studio üzerinden API anahtarı oluşturun.
 Ücretsiz kullanım için Free Tier durumunu ve güncel limitleri kontrol edin.
 
-Streamlit secrets örneği:
+Streamlit secrets (`.streamlit/secrets.toml`) örneği:
 
 ```toml
 AI_PROVIDER = "gemini"
@@ -56,11 +58,29 @@ GEMINI_MODEL = "gemini-3.5-flash-lite"
 ```
 
 Gemini kullanıldığında seçilen fonksiyon harici API'ye gönderilir.
-Kullanıcı onayı zorunludur. Maskeleme tüm hassas bilgilerin
-temizlenmesini garanti etmez. Gizli veya kişisel veri içeren kodları göndermeyin.
+Kullanıcı onayı zorunludur. Ücretsiz API kapsamında gönderilen
+içerik ürün geliştirme ve insan incelemesi için kullanılabilir.
+Maskeleme tüm hassas bilgilerin temizlenmesini garanti etmez.
+Gizli veya kişisel veri içeren kodları göndermeyin.
 
 - [Gemini API kullanım koşulları](https://ai.google.dev/gemini-api/terms)
 - [Gemini API fiyatlandırması](https://ai.google.dev/gemini-api/docs/pricing)
+
+### Anthropic ile kullanım
+
+Anthropic yalnızca açık sağlayıcı seçimiyle kullanılabilir:
+
+```toml
+AI_PROVIDER = "anthropic"
+ANTHROPIC_API_KEY = "<your-api-key>"
+```
+
+Seçilen fonksiyon Anthropic sunucularına gönderilir.
+Kullanıcı onayı zorunludur. Maskeleme tüm hassas bilgilerin
+temizlenmesini garanti etmez. Gizli veya kişisel veri içeren
+kodları göndermeyin.
+
+- [Anthropic gizlilik politikası](https://www.anthropic.com/legal/privacy)
 
 ### Ollama ile yerel kullanım
 
@@ -81,10 +101,30 @@ Ayarlar ortam değişkeni veya Streamlit secrets üzerinden okunur:
 - `OLLAMA_URL`: varsayılan `http://localhost:11434`.
 - `OLLAMA_MODEL`: varsayılan `qwen2.5-coder:3b`.
 
-Otomatik seçimde önce Ollama tercih edilir. Ollama kullanılamıyorsa Anthropic API anahtarı kontrol edilir.
-Gemini otomatik olarak seçilmez; yalnızca `AI_PROVIDER="gemini"` açıkça ayarlandığında kullanılır.
-Belirli bir sağlayıcı için AI_PROVIDER ayarını açıkça tanımlayın.
+| AI_PROVIDER | Davranış |
+|---|---|
+| `auto` | Yalnızca Ollama; kullanılamıyorsa AI özelliği kapalı |
+| `ollama` | Yalnızca Ollama |
+| `anthropic` | Yalnızca Anthropic; API anahtarı ve kullanıcı onayı gerekli |
+| `gemini` | Yalnızca Gemini; API anahtarı ve kullanıcı onayı gerekli |
+
+AC-05.12 kapsamında otomatik seçimde harici sağlayıcılara
+geçiş yapılmaz. Ollama kullanılamıyorsa nedeni gösterilir.
+
+Anthropic ve Gemini için kullanıcı onayı ayrı ayrı alınır.
+Onay seçilen fonksiyona ve kaynak dosyanın içeriğine bağlıdır.
+Kaynak içeriği değiştiğinde yeniden onay gerekir.
+
 İstek başarısız olduğunda başka bir sağlayıcıya otomatik geçiş yapılmaz.
+
+Ollama bağlantısı gerçekten yerel olduğunda kaynak kod
+harici AI sunucularına gönderilmez. Uzak bir `OLLAMA_URL`
+tanımlanması durumunda bu yerellik güvencesi geçerli değildir.
+
+Streamlit Community Cloud ortamında Ollama kullanılamıyorsa
+varsayılan AI özelliği kapalı kalır. Harici sağlayıcı aktivasyonu
+öncesinde ders kapsamındaki uygunluk ve güncel kullanım
+koşulları doğrulanmalıdır.
 
 API anahtarlarını kaynak koda veya Git deposuna eklemeyin.
 AI önerileri otomatik uygulanmaz veya çalıştırılmaz.

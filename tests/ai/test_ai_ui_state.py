@@ -121,3 +121,122 @@ def test_gemini_changed_source_resets_consent(monkeypatch):
     assert not at.exception
     assert not at.checkbox[0].value
     assert at.button[0].disabled
+
+
+def _anthropic_test_app():
+    import streamlit as st
+
+    from codelens.ai import ui
+    from codelens.ai.provider import Provider
+    from codelens.models import FunctionMetric, SourceFile
+
+    def fake_send(*args):
+        st.session_state["request_sent"] = True
+        return '{"suggested_code": "def f(): return 1"}'
+
+    ui._provider = lambda: (
+        Provider("Anthropic", "k", fake_send),
+        "",
+    )
+
+    updated = st.toggle("Kaynak kodu değiştir")
+    body = "def f():\n    return 2\n" if updated else "def f():\n    return 1\n"
+
+    ui.render_ai_panel(
+        [SourceFile("a.py", body, 2)],
+        [FunctionMetric("a.py", "f", 1, 2, 1, "A")],
+    )
+
+
+def test_anthropic_requires_consent(monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
+    from codelens.ai import ui
+
+    monkeypatch.setattr(ui, "_provider", ui._provider)
+    at = AppTest.from_function(_anthropic_test_app).run()
+
+    assert not at.exception
+    assert not at.checkbox[0].value
+    assert at.button[0].disabled
+    assert "request_sent" not in at.session_state
+
+
+def test_anthropic_consent_enables_button(monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
+    from codelens.ai import ui
+
+    monkeypatch.setattr(ui, "_provider", ui._provider)
+    at = AppTest.from_function(_anthropic_test_app).run()
+    at.checkbox[0].check().run()
+
+    assert not at.exception
+    assert not at.button[0].disabled
+    assert "request_sent" not in at.session_state
+
+
+def test_anthropic_changed_source_resets_consent(monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
+    from codelens.ai import ui
+
+    monkeypatch.setattr(ui, "_provider", ui._provider)
+    at = AppTest.from_function(_anthropic_test_app).run()
+    at.checkbox[0].check().run()
+    at.toggle[0].set_value(True).run()
+
+    assert not at.exception
+    assert not at.checkbox[0].value
+    assert at.button[0].disabled
+    assert "request_sent" not in at.session_state
+
+
+def _provider_switch_test_app():
+    import streamlit as st
+
+    from codelens.ai import ui
+    from codelens.ai.provider import Provider
+    from codelens.models import FunctionMetric, SourceFile
+
+    name = st.radio("Sağlayıcı", ["Gemini (test-model)", "Anthropic"])
+
+    ui._provider = lambda: (
+        Provider(name, "k", lambda *args: ""),
+        "",
+    )
+
+    body = "def f():\n    return 1\n"
+
+    ui.render_ai_panel(
+        [SourceFile("a.py", body, 2)],
+        [FunctionMetric("a.py", "f", 1, 2, 1, "A")],
+    )
+
+
+def test_cloud_provider_consent_is_not_shared(monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
+    from codelens.ai import ui
+
+    monkeypatch.setattr(ui, "_provider", ui._provider)
+    at = AppTest.from_function(_provider_switch_test_app).run()
+
+    assert not at.exception
+    assert at.button[0].disabled
+
+    at.checkbox[0].check().run()
+    assert not at.button[0].disabled
+
+    at.radio[0].set_value("Anthropic").run()
+    assert not at.exception
+    assert not at.checkbox[0].value
+    assert at.button[0].disabled
+
+    at.checkbox[0].check().run()
+    assert not at.button[0].disabled
+
+    at.radio[0].set_value("Gemini (test-model)").run()
+    assert not at.exception
+    assert not at.checkbox[0].value
+    assert at.button[0].disabled
