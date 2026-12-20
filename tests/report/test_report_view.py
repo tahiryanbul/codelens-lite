@@ -3,6 +3,8 @@
 FR04.3 vurgulama, FR04.5 fonksiyonsuz kod, FR05.4 neden listesi, FR05.5 temiz kod.
 """
 
+import re
+
 from streamlit.testing.v1 import AppTest
 
 
@@ -29,14 +31,22 @@ def _app(code: str, paths: tuple[str, ...] = ()) -> AppTest:
 def _texts(app: AppTest) -> str:
     parts = [e.value for e in app.info] + [e.value for e in app.success]
     parts += [e.value for e in app.error] + [e.value for e in app.markdown]
+    parts += [e.proto.body for e in app.get("html")]
     return "\n".join(str(p) for p in parts)
+
+
+def _score(app: AppTest) -> str:
+    """Skor halkasındaki değer (erişilebilirlik etiketinden), ör. "100 / 100"."""
+    match = re.search(r'aria-label="Kalite skoru (\d+ / 100)"', _texts(app))
+    assert match, "skor halkası bulunamadı"
+    return match.group(1)
 
 
 def test_clean_code_report():
     app = _app("def f(x):\n    return x + 1\n")
     assert not app.exception
     assert "Güvenlik sorunu bulunamadı." in _texts(app)
-    assert app.metric[2].value == "100 / 100"
+    assert _score(app) == "100 / 100"
     assert len(app.error) == 0  # skor ≥ 50 -> neden listesi yok
 
 
@@ -55,7 +65,7 @@ def test_score_exactly_50_has_no_reasons():
     )
     app = _app(risky)
     assert not app.exception
-    assert app.metric[2].value == "50 / 100"  # 3 High -> 50, nedenler çıkmaz
+    assert _score(app) == "50 / 100"  # 3 High -> 50, nedenler çıkmaz
     assert len(app.error) == 0
 
 
@@ -71,7 +81,7 @@ def test_score_below_50_shows_reasons(tmp_path):
     path.write_text("import subprocess\nsubprocess.call('x', shell=True)\n", encoding="utf-8")
     app = _app(risky, (str(path),))
     assert not app.exception
-    assert app.metric[2].value == "47 / 100"
+    assert _score(app) == "47 / 100"
     assert len(app.error) == 1
     assert "nedenler" in app.error[0].value
 
