@@ -68,7 +68,7 @@ Tablonun tamamı `docs/phase2/K1-stride.md` dosyasındadır. Phase 4'te R10 (boz
 | Fonksiyon başına en yüksek CC | 6 (hedef: ≤ 10) |
 | Ortalama CC (Radon) | 2,65 (A) |
 | Bandit | 0 bulgu (hedef: 0 High) |
-| K1 hata kayıtları (bulunan / kapatılan / açık) | 4 / 3 / 1 ([Issue #29](https://github.com/tahiryanbul/codelens-lite/issues/29)) |
+| K1 hata kayıtları (bulunan / kapatılan / açık) | 4 / 4 / 0 ([PR #42](https://github.com/tahiryanbul/codelens-lite/pull/42)) |
 
 Yöntem: En karmaşık iki fonksiyon (`_check_declared_limits`, CC = 6; `_validate_entries`, CC = 5) için akış grafiği çizilip V(G) = E − N + 2 ile elle hesaplandı ve Radon ile karşılaştırıldı (sonuçlar aynı). Her fonksiyonun temel yolları testlerle çalıştırıldı; her ikisinde de bir temel yolun mantıksal olarak uygulanamadığı görüldü. Kötü niyetli ZIP seti (path traversal, symlink, şifreli ZIP, zip bomb, bozuk içerik, iç içe ZIP) bellekte üretilen sahte arşivlerle test edildi.
 
@@ -125,3 +125,7 @@ K1 adına test eden ChatGPT (Codex), 09.12.2026. Ortam PR #20, ilk test `ebd4159
 | BB-K3-03 | UC-05 | Yalnızca sahte anahtar içeren bir fonksiyon için taklit API ortamında öneri iste | Ekran maskeleme sayısını gösterir ve istekteki sahte anahtar maskelenir | Geçti. Ekran 1 öğenin maskelendiğini bildirdi. Taklit göndericiye ulaşan metinde maske vardı ve sahte değer bulunmadı. |
 | BB-K3-04 | UC-06 | Taklit API'den daha düşük CC'li geçerli bir öneri al | İki kod, fark görünümü, CC değerleri ve CC farkı gösterilir | Geçti. Orijinal CC 2, öneri CC 1, fark −1. İki kod ve fark görünümü doğrulandı. |
 | BB-K3-05 | UC-06 | Taklit API'den sözdizimi geçersiz bir öneri al | Uyarı gösterilir ve CC karşılaştırması yapılmaz | Geçti. Geçersiz Python uyarısı gösterildi ve CC kartları görünmedi. |
+
+## H. Final düzeltmesi
+
+Issue #29, PR #42 ile düzeltildi ve main dalına birleşti. Yinelenen normalize Python yolları reddedilir. Farklı klasörlerde aynı adlı kaynaklar kabul edilir. Düzeltme dalında 123 ingest testi ve Ruff kontrolleri geçti. Bölüm C önceki ölçümün tarihsel kaydını içerir.
