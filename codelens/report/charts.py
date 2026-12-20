@@ -11,15 +11,16 @@ import pandas as pd
 
 from codelens.report.tables import RANKS, SEVERITIES
 
-RANK_COLORS = ["#2e7d32", "#7cb342", "#fbc02d", "#fb8c00", "#e53935", "#8e24aa"]
-SEVERITY_COLORS = ["#e53935", "#fb8c00", "#fbc02d"]
+# A (iyi) lacivertten F (kötü) turuncuya: temanın iki rengi
+RANK_COLORS = ["#1E3A6E", "#3F5F96", "#8FA3C4", "#F2A66B", "#E8731F", "#B5541C"]
+SEVERITY_COLORS = ["#B42318", "#E8731F", "#8FA3C4"]
 
 
 def rank_chart(counts: pd.DataFrame) -> alt.Chart:
     """Rank (A–F) başına fonksiyon sayısı çubuk grafiği."""
     return (
         alt.Chart(counts)
-        .mark_bar()
+        .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
         .encode(
             x=alt.X("Rank:N", sort=RANKS, title="Radon rank", axis=alt.Axis(labelAngle=0)),
             y=alt.Y(
@@ -32,7 +33,7 @@ def rank_chart(counts: pd.DataFrame) -> alt.Chart:
             ),
             tooltip=["Rank", "Fonksiyon sayısı"],
         )
-        .properties(height=260)
+        .properties(height=280)
     )
 
 
@@ -40,7 +41,7 @@ def severity_chart(counts: pd.DataFrame) -> alt.Chart:
     """Severity başına bulgu sayısı çubuk grafiği."""
     return (
         alt.Chart(counts)
-        .mark_bar()
+        .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
         .encode(
             x=alt.X("Severity:N", sort=SEVERITIES, title="Severity", axis=alt.Axis(labelAngle=0)),
             y=alt.Y(
@@ -53,5 +54,5 @@ def severity_chart(counts: pd.DataFrame) -> alt.Chart:
             ),
             tooltip=["Severity", "Bulgu sayısı"],
         )
-        .properties(height=260)
+        .properties(height=280)
     )

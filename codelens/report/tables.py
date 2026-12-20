@@ -44,7 +44,7 @@ def filter_by_file(table: pd.DataFrame, file_path: str) -> pd.DataFrame:
 
 def highlight_complex(row: pd.Series) -> list[str]:
     """CC > 10 olan satırı vurgular (FR04.3). CC = 10 vurgulanmaz."""
-    color = "background-color: rgba(255, 75, 75, 0.25)" if row["CC"] > CC_THRESHOLD else ""
+    color = "background-color: rgba(232, 115, 31, 0.18)" if row["CC"] > CC_THRESHOLD else ""
     return [color] * len(row)
 
 

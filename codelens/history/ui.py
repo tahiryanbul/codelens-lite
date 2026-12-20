@@ -118,6 +118,14 @@ def status_color(value: str) -> str:
     return colors.get(value, "")
 
 
+def format_cc(value: object, signed: bool = False) -> str:
+    """CC değerini tablo için biçimlendirir: 3 -> "3", eksik -> "–", signed=True -> "+2"."""
+    if value is None or value != value:  # None ya da NaN
+        return "–"
+    number = int(value)
+    return f"{number:+d}" if signed and number else str(number)
+
+
 def render_comparison(old: AnalysisResult, new: AnalysisResult) -> None:
     """Display quality and complexity comparison results."""
     comparison = compare_analyses(old, new)
@@ -138,6 +146,7 @@ def render_comparison(old: AnalysisResult, new: AnalysisResult) -> None:
         },
         x="Analysis",
         y="Quality Score",
+        sort=False,
     )
 
     st.subheader("Function Complexity Comparison")
@@ -146,10 +155,14 @@ def render_comparison(old: AnalysisResult, new: AnalysisResult) -> None:
         import pandas as pd
 
         frame = pd.DataFrame([asdict(item) for item in comparison.functions])
+        # Görünüm: CC değerleri tam sayı ("1.000000" değil), eksik değer "–".
+        frame["old_cc"] = frame["old_cc"].map(format_cc)
+        frame["new_cc"] = frame["new_cc"].map(format_cc)
+        frame["delta"] = frame["delta"].map(lambda value: format_cc(value, signed=True))
 
         styled = frame.style.map(status_color, subset=["status"])
 
-        st.dataframe(styled, width="stretch")
+        st.dataframe(styled, width="stretch", hide_index=True)
     else:
         st.info("No functions to compare.")
 

@@ -16,6 +16,39 @@ from codelens.ingest.errors import IngestError, UnsafeArchiveError
 from codelens.models import AnalysisResult, SourceFile
 from codelens.report.view import render_report
 
+# Yalnızca görünüm: sabit metin ve stil, kullanıcı verisi içermez.
+_STYLE = """
+<style>
+.cl-hero {background: linear-gradient(120deg, #13213D 0%, #1E3A6E 100%); border-radius: 14px;
+  padding: 26px 30px 22px 30px; margin: 4px 0 18px 0;}
+.cl-title {color: #FFFFFF; font-size: 2.1rem; font-weight: 750; line-height: 1.2;}
+.cl-title span {color: #F28A3C;}
+.cl-hero p {color: #C9D3E6; font-size: 1rem; margin: 6px 0 14px 0;}
+.cl-chip {display: inline-block; background: rgba(242, 138, 60, 0.16); color: #FFD9BD;
+  border: 1px solid rgba(242, 138, 60, 0.45); border-radius: 999px; padding: 3px 12px;
+  margin: 0 6px 6px 0; font-size: 0.82rem;}
+[data-testid="stMetricValue"] {color: #1B2A47; font-weight: 700;}
+button[data-baseweb="tab"] p {font-weight: 600;}
+</style>
+"""
+
+_HERO = """
+<div class="cl-hero">
+  <div class="cl-title">CodeLens <span>Lite</span></div>
+  <p>Python kod kalitesi ve güvenlik analiz aracı. Yüklenen kod hiçbir zaman çalıştırılmaz.</p>
+  <span class="cl-chip">Karmaşıklık (Radon)</span>
+  <span class="cl-chip">Güvenlik (Bandit)</span>
+  <span class="cl-chip">AI sadeleştirme önerisi</span>
+  <span class="cl-chip">Geçmiş ve karşılaştırma</span>
+</div>
+"""
+
+
+def render_header() -> None:
+    """Uygulama başlığı ve ortak stil."""
+    st.markdown(_STYLE, unsafe_allow_html=True)
+    st.markdown(_HERO, unsafe_allow_html=True)
+
 
 def _split_sources(
     sources: list[SourceFile],
@@ -65,10 +98,11 @@ def _render_invalid_files(invalid: list[SourceFile]) -> None:
 
 def render_upload_section() -> None:
     """UC-01 / UC-02: Dosya yükleme ve doğrulama arayüzü."""
-    uploaded = st.file_uploader(
-        "Python dosyası (.py, maks. 1 MB) veya ZIP arşivi (.zip, maks. 20 MB) yükleyin",
-        type=["py", "zip"],
-    )
+    with st.container(border=True):
+        uploaded = st.file_uploader(
+            "Python dosyası (.py, maks. 1 MB) veya ZIP arşivi (.zip, maks. 20 MB) yükleyin",
+            type=["py", "zip"],
+        )
     if uploaded is None:
         st.session_state.pop("sources", None)
         st.session_state.pop("project_name", None)
@@ -127,22 +161,22 @@ def render_analysis_section(project_name: str, sources: list[SourceFile]) -> Non
         st.session_state["analysis"] = result
 
     if result is not None:
-        render_report(result, sources)
-        st.divider()
-        render_save_analysis(result)
+        with st.container(border=True):
+            render_report(result, sources)
+        with st.container(border=True):
+            render_save_analysis(result)
         render_ai_section(sources, result)
 
 
 def render_ai_section(sources: list[SourceFile], result: AnalysisResult) -> None:
     """UC-05 / UC-06: K2'nin analiz sonucundaki fonksiyonlar için AI önerisi (K3)."""
-    st.divider()
     valid = [source for source in sources if source.is_valid]
-    render_ai_panel(valid, result.functions)
+    with st.container(border=True):
+        render_ai_panel(valid, result.functions)
 
 
-st.set_page_config(page_title="CodeLens Lite", layout="wide")
-st.title("CodeLens Lite")
-st.caption("Python kod kalitesi ve güvenlik analiz aracı (kod çalıştırılmaz).")
+st.set_page_config(page_title="CodeLens Lite", page_icon="🔍", layout="wide")
+render_header()
 
 analysis_tab, history_tab, compare_tab = st.tabs(["Analiz", "Geçmiş", "Karşılaştır"])
 
