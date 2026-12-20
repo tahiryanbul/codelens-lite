@@ -81,7 +81,8 @@ Ayarlar ortam değişkeni veya Streamlit secrets üzerinden okunur:
 - `OLLAMA_URL`: varsayılan `http://localhost:11434`.
 - `OLLAMA_MODEL`: varsayılan `qwen2.5-coder:3b`.
 
-Otomatik seçim sırası Anthropic, Gemini ve Ollama şeklindedir.
+Otomatik seçimde önce Ollama tercih edilir. Ollama kullanılamıyorsa Anthropic API anahtarı kontrol edilir.
+Gemini otomatik olarak seçilmez; yalnızca `AI_PROVIDER="gemini"` açıkça ayarlandığında kullanılır.
 Belirli bir sağlayıcı için AI_PROVIDER ayarını açıkça tanımlayın.
 İstek başarısız olduğunda başka bir sağlayıcıya otomatik geçiş yapılmaz.
 

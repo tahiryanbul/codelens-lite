@@ -27,8 +27,8 @@ def not_running(url, model):
 # --- resolve_provider ---
 
 
-def test_auto_prefers_anthropic_when_key_exists():
-    provider, _ = resolve_provider(settings(ANTHROPIC_API_KEY="k"), ready)
+def test_auto_falls_back_to_anthropic_when_ollama_unavailable():
+    provider, _ = resolve_provider(settings(ANTHROPIC_API_KEY="k"), not_running)
     assert provider.name == "Anthropic"
     assert provider.send is _send_anthropic
 
@@ -191,25 +191,46 @@ def test_send_non_dict_response(monkeypatch):
         send_ollama("s", "u", "http://localhost:11434", model="m")
 
 
-def test_auto_selects_gemini_without_anthropic_key():
+def test_auto_does_not_select_gemini():
     provider, reason = resolve_provider(
         settings(
             GEMINI_API_KEY="test-key",  # pragma: allowlist secret
         ),
         not_running,
     )
-    assert provider.name.startswith("Gemini")
-    assert provider.credential == "test-key"
+    assert provider is None
+    assert "Ollama" in reason
+
+
+def test_auto_prefers_ollama_over_gemini():
+    provider, reason = resolve_provider(
+        settings(
+            GEMINI_API_KEY="test-key",  # pragma: allowlist secret
+        ),
+        ready,
+    )
+    assert provider.name.startswith("Ollama")
     assert reason == ""
 
 
-def test_auto_prefers_anthropic_over_gemini():
+def test_auto_prefers_ollama_over_cloud_providers():
     provider, _ = resolve_provider(
         settings(
             ANTHROPIC_API_KEY="test-key",  # pragma: allowlist secret
             GEMINI_API_KEY="test-key",  # pragma: allowlist secret
         ),
         ready,
+    )
+    assert provider.name.startswith("Ollama")
+
+
+def test_auto_falls_back_to_anthropic_not_gemini():
+    provider, _ = resolve_provider(
+        settings(
+            ANTHROPIC_API_KEY="test-key",  # pragma: allowlist secret
+            GEMINI_API_KEY="test-key",  # pragma: allowlist secret
+        ),
+        not_running,
     )
     assert provider.name == "Anthropic"
 

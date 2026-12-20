@@ -109,3 +109,65 @@ def test_missing_sdk(monkeypatch):
 
     with pytest.raises(AIUnavailableError, match="google-genai"):
         send_gemini("sys", "usr", "test-key")
+
+
+def test_gemini_receives_masked_source_after_consent(fake_client, monkeypatch):
+    from streamlit.testing.v1 import AppTest
+
+    from codelens.ai import ui
+    from codelens.ai.masking import MASK
+    from codelens.ai.provider import Provider
+
+    client, _ = fake_client
+    client.models.generate_content.return_value = SimpleNamespace(
+        text='{"suggested_code": "def f(): return 1", "explanation": "test"}'
+    )
+
+    monkeypatch.setattr(
+        ui,
+        "_provider",
+        lambda: (Provider("Gemini (test-model)", "test-key", send_gemini), ""),
+    )
+
+    def app():
+        from codelens.ai.ui import render_ai_panel
+        from codelens.models import FunctionMetric, SourceFile
+
+        body = (
+            "def f():\n"
+            '    password = "dummy-pass-123"\n'  # pragma: allowlist secret
+            "    # token: dummy-token-456\n"
+            '    email = "demo@example.com"\n'
+            "    return 1\n"
+        )
+        render_ai_panel(
+            [SourceFile("a.py", body, 5)],
+            [FunctionMetric("a.py", "f", 1, 5, 1, "A")],
+        )
+
+    at = AppTest.from_function(app).run()
+    assert not at.exception
+    assert at.button[0].disabled
+    client.models.generate_content.assert_not_called()
+
+    at.checkbox[0].check().run()
+    assert not at.button[0].disabled
+    client.models.generate_content.assert_not_called()
+
+    at.button[0].click().run()
+    assert not at.exception
+    assert not at.error
+
+    client.models.generate_content.assert_called_once()
+    request = client.models.generate_content.call_args.kwargs
+    payload = request["contents"]
+
+    for value in ("dummy-pass-123", "dummy-token-456", "demo@example.com"):
+        assert value not in payload
+
+    assert f'password = "{MASK}"' in payload
+    assert f"# token: {MASK}" in payload
+    assert f'email = "{MASK}"' in payload
+    assert "def f():" in payload
+    assert "return 1" in payload
+    assert any("3 gizli bilgi maskelendi" in info.value for info in at.info)
