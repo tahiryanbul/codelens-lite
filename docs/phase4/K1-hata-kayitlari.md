@@ -9,15 +9,15 @@ Her hata GitHub'da `bug` etiketli ayrı bir Issue olarak açılır (başlıklar 
 | BUG-01 | #23 | macOS ZIP'lerindeki `__MACOSX/._*.py` dosyaları geçersiz dosya olarak listeleniyor | medium | K1 (kötü niyetli ZIP seti hazırlanırken) | K1 | `test_macos_resource_fork_files_are_ignored` ve 2 test daha | Kapatıldı |
 | BUG-02 | #24 | Bozuk ZIP içeriği `zipfile.BadZipFile` olarak yakalanmadan uygulamaya sızıyor (traceback) | high | K1 (white-box inceleme) | K1 | `test_corrupt_member_data_is_rejected_with_friendly_error` ve 2 test daha | Kapatıldı |
 | BUG-03 | #26 | Dosya adı arayüzde Markdown olarak yorumlanıyor | low | K1 (STRIDE R6 önleminin kod incelemesi) | K1 | `tests/test_app_helpers.py` (3 test) | Kapatıldı |
-| BUG-04 | [#29](https://github.com/tahiryanbul/codelens-lite/issues/29) | Aynı yola sahip iki ZIP girdisi kabul ediliyor (UC-02) | medium | K2 (Buğra) | — | — | Açık |
+| BUG-04 | [#29](https://github.com/tahiryanbul/codelens-lite/issues/29) | Aynı yola sahip iki ZIP girdisi kabul ediliyor (UC-02) | medium | K2 (Buğra) | K1 | `test_duplicate_python_paths_are_rejected_before_reading` ve `test_same_python_basename_in_different_directories_is_accepted` | Kapatıldı ([PR #42](https://github.com/tahiryanbul/codelens-lite/pull/42)) |
 
 ## Hata özeti (rapor için)
 
 | | K1 (ingest/ ve yükleme arayüzü) |
 |---|---|
 | Bulunan hata | 4 |
-| Kapatılan | 3 |
-| Açık kalan | 1 |
+| Kapatılan | 4 |
+| Açık kalan | 0 |
 
 ## Kısa açıklamalar
 
@@ -29,3 +29,7 @@ Her hata GitHub'da `bug` etiketli ayrı bir Issue olarak açılır (başlıklar 
 
 ## Çıkarılan ders
 Üç hatanın ikisi (BUG-02, BUG-03) tasarım aşamasında listelenen risklerin (R8 "bozuk ZIP", R6 "ad enjeksiyonu") **uygulamada eksik kalmış** halleriydi. Risk tablosu önlemi yazmak yetmiyor, önlemin kodda gerçekten var olduğu testle doğrulanmalı. BUG-01 ise tasarımda hiç düşünülmeyen, gerçek dünyadaki bir kullanım biçiminden (macOS ZIP'i) geldi.
+
+## Final güncellemesi
+
+Issue #29, aynı normalize yola sahip Python girdilerinin arşiv okunmadan önce reddedilmesiyle giderildi. Farklı klasörlerde aynı dosya adına izin verilir. PR #42 birleşti ve Issue #29 kapandı.
