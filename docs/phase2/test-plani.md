@@ -134,7 +134,12 @@ Testler geçici dosyalar için `tmp_path` kullanır; gerçek veritabanına veya 
 | Streamlit Cloud'da SQLite dosyasının silinmesi | K4 risk tablosunda; canlı ortamda smoke test |
 | Testleri de AI'ın yazması nedeniyle hatalı testin hatalı kodu onaylaması | Kod incelemesi ve black-box testlerin farklı kişi tarafından yapılması; DIR kayıtları |
 
-## 13. Onay
+## 13. Personel ve eğitim ihtiyacı
+
+- **Personel:** Ek personel yok; testleri 4 ekip üyesi yürütür (bkz. 10. Sorumluluklar). Kullanıcı testine 5–8 sınıf arkadaşı katılır.
+- **Eğitim:** Her üye pytest ve Ruff'ı kullanabilmeli; black-box için eşdeğer sınıf ve sınır değer analizi, white-box için McCabe/Radon bilgisi gerekir. Eksikler araç dokümantasyonuyla ve eş kontrolüyle giderildi: grupta herkes kendi çiftinin (black-box eşinin) testlerini ve test belgelerini kontrol etti.
+- **Ollama:** Demo bilgisayarında `qwen2.5-coder:3b` kurulu ve önceden ısıtılmış olmalıdır.
+## 14. Onay
 
 | Rol | Ad | Tarih |
 |---|---|---|
