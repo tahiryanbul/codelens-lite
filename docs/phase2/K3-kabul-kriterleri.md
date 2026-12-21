@@ -29,6 +29,7 @@ Değerler kodda tek yerde tutulur (`codelens/ai/client.py`, `codelens/ai/ui.py`,
 | AC-05.9 | 200 satıra kadar fonksiyon gönderilir; 201 satır ve üstünde uyarı gösterilir, düğme kapanır ve AI'a istek gitmez. | Sınır değer: `test_function_at_limit_is_sent`, `test_function_over_limit_is_not_sent`, `test_long_function_disables_button`; black-box BB-K3-02 |
 | AC-05.10 | Yüklenen kod hiçbir koşulda çalıştırılmaz: `ai/` içinde `exec`, `eval`, `compile`, `__import__` çağrısı yoktur. | `test_ai_module_never_executes_code` + Bandit |
 | AC-05.11 | Öneri hiçbir zaman otomatik uygulanmaz; ekranda "otomatik uygulanmaz, kendiniz değerlendirin" notu gösterilir. | Kod incelemesi; black-box (kullanıcı testi görevi) |
+| AC-05.12 | auto modunda yalnızca yerel model (Ollama) kullanılır; kod, bulut sağlayıcı (Anthropic, Gemini) `AI_PROVIDER` ile açıkça seçilmeden ve kullanıcı onay vermeden dışarı gönderilmez. | `tests/ai/test_ai_provider.py` (auto modu), `tests/ai/test_ai_ui_state.py` (onay) |
 
 ## UC-06: Öneriyi orijinal kodla karşılaştırma
 
