@@ -998,3 +998,167 @@ The identified cloud persistence limitation and outstanding cloud AI verificatio
 - [Post-Merge CI Run #138](https://github.com/tahiryanbul/codelens-lite/actions/runs/50637895931)
 - [Verified Main Commit](https://github.com/tahiryanbul/codelens-lite/commit/e2ca1ee)
 - [ADR-003](../adr/ADR-003.md)
+
+---
+
+## 24. Final Deployment and Regression Verification
+
+### 24.1 Verification Environment
+
+| Item | Value |
+|---|---|
+| Verification date | 20–21 December 2026 |
+| Repository | tahiryanbul/codelens-lite |
+| Branch | main |
+| Locally verified commit | a7e7c4e |
+| Python | 3.12.16 |
+| Deployment platform | Streamlit Community Cloud |
+| Streamlit | 1.68.0 |
+| Entry point | codelens/app.py |
+| Final application | https://codelens-lite.streamlit.app/ |
+| Visibility | Private |
+
+The initial test application was replaced with a final
+deployment from the main branch.
+
+Deployment logs confirmed successful dependency installation
+and application startup. The exact deployed commit SHA was
+not independently confirmed from the cloud logs.
+
+### 24.2 Final Automated Regression
+
+| Metric | Result |
+|---|---:|
+| Passed tests | 445 |
+| Failed tests | 0 |
+| XFAIL | 0 |
+| Warnings | 3 |
+| Execution time | 9.51 seconds |
+| Overall combined coverage | 96% |
+| Total statements | 1341 |
+| Missed statements | 37 |
+| Total branches | 280 |
+| Partial branches | 18 |
+| History UI combined coverage | 99% |
+| Other History modules combined coverage | 100% |
+| AI UI combined coverage | 77% |
+| Application combined coverage | 88% |
+
+The initial regression attempt failed during test collection
+because google-genai was missing from the existing virtual
+environment. Installing the declared project dependencies
+resolved the problem without modifying application code.
+
+The three remaining warnings originated from Stevedore
+deprecation notices.
+
+### 24.3 Final Quality Gates
+
+| Check | Result |
+|---|---|
+| Ruff lint | PASS |
+| Ruff format | PASS – 72 files |
+| Radon CC <= 10 | PASS |
+| Bandit medium/high severity scan | PASS |
+| Production dependency audit | PASS |
+| Development dependency audit | PASS |
+| pip check | PASS |
+| Pre-commit hooks | PASS – 3/3 |
+| Git working tree | Clean |
+
+Bandit scanned 2474 lines of code and reported no issues
+under the selected scan configuration.
+
+No known vulnerabilities were reported in the audited
+dependencies. The local codelens-lite package (0.1.0)
+could not be audited because it was not available on PyPI.
+
+### 24.4 AI Provider Policy Closure
+
+PR #50 restricted automatic provider selection to Ollama.
+Anthropic and Gemini require explicit provider selection
+and user consent.
+
+Consent is bound to the selected function and source
+fingerprint. Regression tests verify consent enforcement
+and masking of synthetic sensitive values.
+
+K3 approved PR #50, which was merged into main through
+commit a7e7c4e on 20 December 2026.
+
+Pre-merge CI #149 and post-merge CI #150 passed.
+
+No live external AI API request was performed during
+this revision's verification.
+
+### 24.5 Final Cloud Smoke Tests
+
+| ID | Test | Observed result | Status |
+|---|---|---|---|
+| FT-01 | Python upload | Valid Python file analyzed | PASS |
+| FT-02 | ZIP upload | One function, CC 1, score 100 | PASS |
+| FT-03 | Invalid Python | Controlled syntax error | PASS |
+| FT-04 | Complexity analysis | Expected CC values confirmed | PASS |
+| FT-05 | Security analysis | B101 LOW finding detected | PASS |
+| FT-06 | Quality score and report | Score 98 and correct on-screen report | PASS |
+| FT-07 | Save analysis | SQLite records created | PASS |
+| FT-08 | History | Saved reports retrieved | PASS |
+| FT-09 | Compare | CC 4 to 1, delta -3, improved | PASS |
+| FT-10 | AI graceful degradation | Unavailable provider message displayed | PASS |
+| FT-11 | Browser refresh | Saved records preserved | PASS |
+| FT-12 | Application reboot | Saved records lost | FAIL |
+
+An additional malformed ZIP test produced a controlled
+error message.
+
+All smoke tests used synthetic Python source files.
+
+FT-06 covers the implemented on-screen analysis report,
+not downloadable HTML report functionality.
+
+### 24.6 Smoke Test Summary
+
+| Metric | Result |
+|---|---:|
+| Executed tests | 12 |
+| Passed | 11 |
+| Failed | 1 |
+| Pass rate | 91.67% |
+
+### 24.7 Remaining Limitations
+
+- SQLite records were preserved after a browser refresh
+  but lost after an application reboot.
+- AC-07.8 remains unmet in the tested cloud environment.
+- The previously agreed persistence limitation was
+  reproduced in the final deployment.
+- The exact infrastructure-level cause was not established.
+- Persistent external storage is recommended as a future
+  improvement.
+- Cloud AI providers were not activated or tested live.
+- Successful AI graceful degradation does not establish
+  successful cloud AI suggestion generation.
+- Regex-based masking cannot guarantee complete removal
+  of sensitive information.
+- Team and instructor access verification remains pending.
+
+### 24.8 Conclusion
+
+The final application was successfully deployed from main.
+All 445 automated regression tests passed with 96% combined
+coverage, and the configured local quality gates passed.
+
+Eleven of twelve final cloud smoke tests passed.
+The remaining failure concerns SQLite persistence across
+application reboots and is explicitly retained as a known
+limitation rather than a resolved defect.
+
+### 24.9 Evidence
+
+- [Final deployment](https://codelens-lite.streamlit.app/)
+- [PR #50](https://github.com/tahiryanbul/codelens-lite/pull/50)
+- [K3 approval](https://github.com/tahiryanbul/codelens-lite/pull/50#pullrequestreview-6431733122)
+- [Pre-merge CI #149](https://github.com/tahiryanbul/codelens-lite/actions/runs/50655493634)
+- [Post-merge CI #150](https://github.com/tahiryanbul/codelens-lite/actions/runs/50663253344)
+- [Locally verified commit](https://github.com/tahiryanbul/codelens-lite/commit/a7e7c4e)
+- [ADR-003](../adr/ADR-003.md)
